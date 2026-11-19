@@ -47,11 +47,11 @@ def load_icons():
     _preview_collections["main"] = pcoll
 
 
-def register():
+def register_icons():
     load_icons()
 
 
-def unregister():
+def unregister_icons():
     for pcoll in _preview_collections.values():
         previews.remove(pcoll)
     _preview_collections.clear()

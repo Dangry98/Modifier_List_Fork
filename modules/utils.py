@@ -5,6 +5,7 @@ from mathutils.geometry import distance_point_to_plane
 from typing import Union
 from .modifier_categories import ALL_MODIFIERS_NAMES_ICONS_TYPES, HAVE_GIZMO_PROPERTY
 from .. import __package__ as base_package
+BLENDER_VERSION_MAJOR_POINT_MINOR = float(bpy.app.version_string[0:4].strip("."))
 
 
 # Generic utils
@@ -43,6 +44,8 @@ def object_type_has_modifiers(object):
         'POINTCLOUD',
         'VOLUME'
     }
+    if BLENDER_VERSION_MAJOR_POINT_MINOR >= 5.2: 
+        obs_with_mods.add("EMPTY")
     return object.type in obs_with_mods
 
 

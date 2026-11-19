@@ -20,7 +20,12 @@ class OBJECT_OT_ml_sync_active_modifier_between_instances(Operator):
     @classmethod
     def poll(cls, context):
         ob = get_ml_active_object()
-        return ob.data.users > 1 and ob.modifiers
+        has_users = False
+        if ob.type != "EMPTY":
+            has_users = ob.data.users > 1
+        else:
+            has_users = True
+        return has_users and ob.modifiers
 
     def execute(self, context):
         source_ob = get_ml_active_object()

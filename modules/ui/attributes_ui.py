@@ -112,12 +112,12 @@ class AtriOP(bpy.types.Operator):
 
         return {'FINISHED'}
 
-def register():
-    bpy.types.WindowManager.atri_float_value = bpy.props.FloatProperty(name="Float Value", default=1.0, update=update_atri_float_value)
-    bpy.types.WindowManager.atri_float_color_value = bpy.props.FloatVectorProperty(size=4, subtype="COLOR", name="Float Color Value", default=(1.0, 1.0, 1.0, 1.0), min=0.0, max=1.0, update=atri_update_float_color_value)
+    def register():
+        bpy.types.WindowManager.atri_float_value = bpy.props.FloatProperty(name="Float Value", default=1.0, update=update_atri_float_value)
+        bpy.types.WindowManager.atri_float_color_value = bpy.props.FloatVectorProperty(size=4, subtype="COLOR", name="Float Color Value", default=(1.0, 1.0, 1.0, 1.0), min=0.0, max=1.0, update=atri_update_float_color_value)
 
-def unregister():
-    del bpy.types.WindowManager.atri_float_value
-    del bpy.types.WindowManager.atri_float_color_value
+    def unregister():
+        del bpy.types.WindowManager.atri_float_value
+        del bpy.types.WindowManager.atri_float_color_value
 
 

@@ -12,7 +12,13 @@ class OBJECT_OT_ml_sync_all_modifiers_between_instances(Operator):
 
     @classmethod
     def poll(cls, context):
-        return get_ml_active_object().data.users > 1
+        ob = get_ml_active_object()
+        has_users = False
+        if ob.type != "EMPTY":
+            has_users = ob.data.users > 1
+        else:
+            has_users = True
+        return has_users
 
     def execute(self, context):
         props_to_sync_separately = {"name", "show_render"}

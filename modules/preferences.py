@@ -558,7 +558,7 @@ class Preferences(AddonPreferences):
 
     reverse_list: BoolProperty(
         name="Reverse List",
-        description="Reverse the order of the list persistently (requires restart)",
+        description="Reverse the order of the list persistently",
         update=prefs_callback)
 
     show_general_settings_region: BoolProperty(
@@ -637,8 +637,9 @@ class Preferences(AddonPreferences):
 
     def draw(self, context):
         layout = self.layout
+        wm = context.window_manager
 
-        ml_props = context.window_manager.modifier_list
+        ml_props = wm.modifier_list
         prefs_ui_props = ml_props.preferences_ui_props
 
         # === Info ===
@@ -672,9 +673,10 @@ class Preferences(AddonPreferences):
         row = layout.row()
         row.label(text="Show UI Elements:")
         row = layout.row()
-        row.alignment = 'LEFT'
 
         row.prop(self, "show_search_and_menu_bar")
+        row.prop(self, "alwayse_show_use_pin_to_last")
+
         if self.properties_editor_style == 'LIST':
             row = layout.row()
             row.prop(self, "show_apply_copy_pin_bar")
@@ -739,7 +741,6 @@ class Preferences(AddonPreferences):
             split.row().prop(self, "icon_color", expand=True)
 
             box.prop(self, "classic_display_order")
-            box.prop(self, "alwayse_show_use_pin_to_last")
             box.prop(self, "reverse_list")
     
             split = box.split()
@@ -755,6 +756,17 @@ class Preferences(AddonPreferences):
         _, box = box_with_header(layout, "Popup", prefs_ui_props, "popup_expand")
 
         if prefs_ui_props.popup_expand:
+            row = box.row()
+            import rna_keymap_ui
+            kc = bpy.context.window_manager.keyconfigs.addon
+            from ..keymap import addon_keymaps
+
+            for km, kmi in addon_keymaps:
+                if kmi.name == "Modifier Popup":
+                    row = box.row()
+                    row.context_pointer_set("keymap", km)
+                    rna_keymap_ui.draw_kmi([], kc, km, kmi, row, 0)
+
             row = box.row()
             row.label(text="Width")
             row.prop(self, "popup_width", text="")
@@ -814,7 +826,7 @@ class Preferences(AddonPreferences):
 classes = None
 
 
-def register():
+def register_ml_prefrences():
     defaults_groups = add_modifier_defaults_groups()
 
     global classes
@@ -836,7 +848,7 @@ def register():
     read_prefs(prefs_file)
     skip_writing_prefs = False
 
-def unregister():
+def unregister_ml_preferences():
     # === Write preferences into a json ===
     write_prefs()
 

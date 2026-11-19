@@ -74,7 +74,7 @@ def reregister_DATA_PT_modifiers(self, context):
         pass
 
 
-def register():
+def register_modifier_panel_ui():
     prefs = bpy.context.preferences.addons[base_package].preferences
     use_properties_editor = prefs.use_properties_editor
 
@@ -87,7 +87,7 @@ def register():
             pass
 
 
-def unregister():
+def unregister_modifier_panel_ui():
     from bpy.utils import register_class, unregister_class
 
     try:

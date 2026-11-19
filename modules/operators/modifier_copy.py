@@ -40,42 +40,43 @@ class OBJECT_OT_ml_modifier_copy(Operator):
             ob = get_ml_active_object()
             mod = ob.modifiers[ob.ml_modifier_active_index]
 
-        if context.space_data.context == 'MODIFIER':
-            if self.past:
-                if source_object_name and modifier_name:
-                    source = bpy.data.objects.get(source_object_name)
+        if self.past or self.copy:
+            if context.space_data.context == 'MODIFIER':
+                if self.past:
+                    if source_object_name and modifier_name:
+                        source = bpy.data.objects.get(source_object_name)
 
-                    if source == context.active_object:
-                        bpy.ops.object.modifier_copy(modifier=modifier_name)
+                        if source == context.active_object:
+                            bpy.ops.object.modifier_copy(modifier=modifier_name)
 
-                    if source:
-                        target = context.selected_objects
+                        if source:
+                            target = context.selected_objects
 
-                        try:
-                            with bpy.context.temp_override(object=source, selected_objects=(target)):
-                                bpy.ops.object.modifier_copy_to_selected(modifier=modifier_name)
-                            self.report({'INFO'}, "Pasted Modifier: " + str(modifier_name))
-                        except:
-                            pass
+                            try:
+                                with bpy.context.temp_override(object=source, selected_objects=(target)):
+                                    bpy.ops.object.modifier_copy_to_selected(modifier=modifier_name)
+                                self.report({'INFO'}, "Pasted Modifier: " + str(modifier_name))
+                            except:
+                                pass
+                                self.report({'WARNING'}, "Pasted Failed: Modifier: " + str(modifier_name) + " - Object: " + str(source_object_name) + " does not Exist or has changed Name")
+                                return {'CANCELLED'}
+                            return {'FINISHED'}
+                        else:
                             self.report({'WARNING'}, "Pasted Failed: Modifier: " + str(modifier_name) + " - Object: " + str(source_object_name) + " does not Exist or has changed Name")
                             return {'CANCELLED'}
-                        return {'FINISHED'}
                     else:
-                        self.report({'WARNING'}, "Pasted Failed: Modifier: " + str(modifier_name) + " - Object: " + str(source_object_name) + " does not Exist or has changed Name")
+                        self.report({'WARNING'}, "No Modifier in Clipboard")
                         return {'CANCELLED'}
-                else:
-                    self.report({'WARNING'}, "No Modifier in Clipboard")
-                    return {'CANCELLED'}
 
-            elif self.copy:
-                modifier_name = mod.name
-                source_object_name = ob.name
-                self.report({'INFO'}, "Copied Modifier: " + str(mod.name))
-                return {'FINISHED'}
-        else:
-            print("Copy/Past Modifiers, not in Modifier Tab - CANCELLED")
-            return {'PASS_THROUGH'}
-                
+                elif self.copy:
+                    modifier_name = mod.name
+                    source_object_name = ob.name
+                    self.report({'INFO'}, "Copied Modifier: " + str(mod.name))
+                    return {'FINISHED'}
+            else:
+                print("Copy/Past Modifiers, not in Modifier Tab - CANCELLED")
+                return {'PASS_THROUGH'}
+                    
         # Make copying modifiers possible when an object is pinned
         
         ### Draise - removed for Blender 4.0.0 compatibility

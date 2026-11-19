@@ -4,7 +4,7 @@ from ..utils import get_ml_active_object
 from bpy.props import *
 
 
-class OBJECT_OT_ml_modifier_add(Operator):
+class OBJECT_OT_ml_modifier_bake(Operator):
     bl_idname = "object.ml_modifier_bake"
     bl_label = "Bake"
     bl_description = ("bake modifiers")

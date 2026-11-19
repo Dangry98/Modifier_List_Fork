@@ -8,7 +8,7 @@ ITEMS_TO_INCLUDE = (
     "icons",
     "modules",
     "__init__.py",
-    "addon_registration.py",
+    "keymap.py",
     "LICENSE",
     "blender_manifest.toml",
 )

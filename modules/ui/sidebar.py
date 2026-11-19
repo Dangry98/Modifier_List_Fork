@@ -18,7 +18,7 @@ from bpy.utils import previews
 # hack to get in the npanel icon for now! Cases errors on reload of addon though, but it works for now. TODO: Find better solution
 _preview_collections = {}
 
-def get_icon(name):
+def get_sidebar_icon(name):
     # === Remove the current icons and clear preview_collections ===
     for pcoll in _preview_collections.values():
         previews.remove(pcoll)
@@ -38,19 +38,18 @@ def get_icon(name):
         icon = pcoll.load(icon_name, os.path.join(icons_dir, icon_file), 'IMAGE')
         hacky_icon_fix = str(icon.icon_pixels)
     _preview_collections["main"] = pcoll
-    
     return pcoll[name].icon_id
 
-def unregister():
+def unregister_sidebar_icon():
+    return
     for pcoll in _preview_collections.values():
         previews.remove(pcoll)
     _preview_collections.clear()
-
 class VIEW3D_PT_ml_modifiers(Panel, BasePanel):
     # A leading space in the label, so there's separation between it
     # and the pin button
-    bl_label = " Modifiers"
-    bl_icon_value = get_icon("MODIFIER")
+    bl_label = "Modifiers"
+    bl_icon_value = get_sidebar_icon("MODIFIER")
 
     @classmethod
     def poll(cls, context):
@@ -81,7 +80,7 @@ class VIEW3D_PT_ml_modifiers(Panel, BasePanel):
 
         ob = get_ml_active_object()
         prefs = bpy.context.preferences.addons[base_package].preferences
-
+        
         if not ob:
             layout.label(text="No active object")
         elif not object_type_has_modifiers(ob):
@@ -91,8 +90,6 @@ class VIEW3D_PT_ml_modifiers(Panel, BasePanel):
                 modifiers_ui_with_list(context, layout, new_menu=True)
             else:
                 modifiers_ui_with_stack(context, layout)
-
-
 class VIEW3D_PT_ml_vertex_groups(Panel, BasePanel):
     bl_label = "Vertex Groups"
     bl_options = {'DEFAULT_CLOSED'}
@@ -151,5 +148,16 @@ def update_sidebar_category():
     bpy.utils.register_class(VIEW3D_PT_ml_attributes)
 
 
-def register():
-    update_sidebar_category()
+def unregister_sidebar_panels():
+    try:
+        bpy.utils.unregister_class(VIEW3D_PT_ml_modifiers)
+    except RuntimeError:
+        pass
+    try:
+        bpy.utils.unregister_class(VIEW3D_PT_ml_vertex_groups)
+    except RuntimeError:
+        pass
+    try:
+        bpy.utils.unregister_class(VIEW3D_PT_ml_attributes) 
+    except RuntimeError:
+        pass
