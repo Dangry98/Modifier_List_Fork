@@ -957,7 +957,7 @@ class OBJECT_UL_modifier_list(UIList):
 
         for i, m in enumerate(data.modifiers):
             if m.type == 'NODES' and m.node_group:
-                if "Edit Mesh" in m.node_group.name:
+                if is_edit_mesh_modifier(m):
                     edit_mesh_last_index = i
                     # get all modifers before the last edit mesh modifier
                     list_of_frozen_modifiers = [m for m in data.modifiers[:edit_mesh_last_index] if not m.show_viewport]
@@ -1367,10 +1367,10 @@ def modifiers_ui_with_list(context, layout, num_of_rows=False, use_in_popup=Fals
                 sub.prop(active_mod, "name", text="")
                 sub.label(text="Frozen Modifier", icon='FREEZE')
             elif is_edit_mesh_modifies and active_mod in list_of_frozen_modifiers:
-                sub.label(text="Edit Mesh Modifier", icon='EDITMODE_HLT')
+                sub.label(text="Freeze Mesh", icon='EDITMODE_HLT')
                 sub.label(text="Frozen Modifier", icon='FREEZE')
             else:
-                sub.label(text="Edit Mesh Modifier", icon='EDITMODE_HLT')
+                sub.label(text="Freeze Mesh", icon='EDITMODE_HLT')
 
 
         row = box.row()

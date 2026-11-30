@@ -397,10 +397,25 @@
 import bpy
 import bmesh
 from ... import __package__ as base_package
+from ..modifier_categories import (
+    FREEZE_MESH_NAME,
+    FREEZE_MESH_NODE_GROUP_NAMES,
+    is_freeze_mesh_node_group,
+)
 BLENDER_VERSION_MAJOR_POINT_MINOR = float(bpy.app.version_string[0:4].strip("."))
 
+def get_freeze_mesh_node_group():
+    """Reuse an existing node group, including one made under the old
+    "Edit Mesh" name, so files from older versions do not get a duplicate.
+    """
+    for name in FREEZE_MESH_NODE_GROUP_NAMES:
+        node_group = bpy.data.node_groups.get(name)
+        if node_group and node_group.bl_idname == 'GeometryNodeTree':
+            return node_group
+    return edit_mesh_node_group()
+
 def edit_mesh_node_group():
-    edit_mesh = bpy.data.node_groups.new(type = 'GeometryNodeTree', name = "Edit Mesh")
+    edit_mesh = bpy.data.node_groups.new(type = 'GeometryNodeTree', name = FREEZE_MESH_NAME)
 
     edit_mesh.color_tag = 'NONE'
     edit_mesh.description = ""
@@ -504,8 +519,8 @@ def draw_edit_mesh_modifier(self, context):
         layout.operator("object.edit_mesh_modifier", icon='EDITMODE_HLT')
 class EditmeshClear(bpy.types.Operator):
     bl_idname = "object.edit_mesh_clear"
-    bl_label = "Clear edit mesh"
-    bl_description = "Clear edit mesh Modifier"
+    bl_label = "Unfreeze Mesh"
+    bl_description = "Remove the Freeze Mesh modifier, restore the original mesh and re-enable the frozen modifiers"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -519,7 +534,7 @@ class EditmeshClear(bpy.types.Operator):
 
         if obj and active_mod:
             if active_mod.type == 'NODES':
-                if active_mod.node_group.name == "Edit Mesh":
+                if is_freeze_mesh_node_group(active_mod.node_group):
                     amount_of_edit_mesh_modifiers = 0
                     old_mesh_data = obj.data
 
@@ -545,7 +560,7 @@ class EditmeshClear(bpy.types.Operator):
                         # restore modifiers, we only do it until the next Edit Mesh Modifier!
                         for mod in reversed(obj.modifiers):
                             if mod.type == 'NODES':
-                                if mod.node_group and mod.node_group.name == "Edit Mesh":
+                                if is_freeze_mesh_node_group(mod.node_group):
                                     break # we reached another Edit Mesh mod, break loop
                                 else:
                                     mod.show_viewport = True
@@ -565,7 +580,7 @@ class EditmeshClear(bpy.types.Operator):
                     # cleanup obj properites if no edit mesh modifiers
                     for m in obj.modifiers:
                         if m.type == 'NODES' and m.node_group:
-                            if "Edit Mesh" in m.node_group.name:
+                            if is_freeze_mesh_node_group(m.node_group):
                                 amount_of_edit_mesh_modifiers += 1
                     
                     # if no edit mesh mdifers left, cleanup and delete all edit_mesh_data_ obj properties, just in case
@@ -580,8 +595,9 @@ class EditmeshClear(bpy.types.Operator):
 
 class EditmeshModifier(bpy.types.Operator):
     bl_idname = "object.edit_mesh_modifier"
-    bl_label = "Edit Mesh"
-    bl_description = """Adds a Edit Mesh Modifier
+    bl_label = "Freeze Mesh"
+    bl_description = """Freeze the current modifier stack into the mesh so it can be edited,
+    keeping the original mesh so it can be restored
 
     Ctrl - Add after active modifier
     Alt - Add to all selected objects"""
@@ -632,7 +648,7 @@ class EditmeshModifier(bpy.types.Operator):
             # Create a custom property for the object
             prop_name = "edit_mesh_data_" +  str(index)
             setattr(bpy.types.Object, prop_name, bpy.props.PointerProperty(
-                name="Edit Mesh Data" + str(index), 
+                name="Freeze Mesh Data " + str(index),
                 description=str(index),
                 type=bpy.types.Mesh
             ))
@@ -660,15 +676,14 @@ class EditmeshModifier(bpy.types.Operator):
                 if mod.use_pin_to_last:
                     mod.use_pin_to_last = False # set all pined modifes to unpinned, since otherwise it will be before the edit mesh modifier
 
-            if not "Edit Mesh" in bpy.data.node_groups:
-                edit_mesh_node_group()
+            freeze_node_group = get_freeze_mesh_node_group()
 
-            edit_mesh_modifier = obj.modifiers.new(name="Edit Mesh", type='NODES')
+            edit_mesh_modifier = obj.modifiers.new(name=FREEZE_MESH_NAME, type='NODES')
             if "CTRL" in ev: # move the edit_mesh_modifier after the active modifier
                 obj.modifiers.move(len(obj.modifiers) - 1, active_mod_index + 1)
 
             # add new node group to the modifier
-            edit_mesh_modifier.node_group = bpy.data.node_groups['Edit Mesh']
+            edit_mesh_modifier.node_group = freeze_node_group
             edit_mesh_modifier.show_group_selector = False
             if BLENDER_VERSION_MAJOR_POINT_MINOR >= 5.2: # new props
                 edit_mesh_modifier.properties.inputs.Socket_2.value = index

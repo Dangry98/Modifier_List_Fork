@@ -29,6 +29,7 @@ Some parts in here have been altered / will be altered.
 
 import bpy
 from bpy.app.translations import pgettext_iface as iface_
+from ..modifier_categories import is_freeze_mesh_node_group
 
 from ..operators.edit_poly import is_edit_poly_modifier, draw_edit_poly_settings
 
@@ -2557,7 +2558,7 @@ class DATA_PT_modifiers:
     
     def draw_edit_mesh(self, layout, ob, md):
         row = layout.row()
-        row.operator("object.edit_mesh_clear", text="Clear Edited Mesh Data", icon='X')
+        row.operator("object.edit_mesh_clear", text="Unfreeze Mesh", icon='X')
 
     def _nodes_4_0(self, layout, ob, md):
         active_mod = ob.modifiers[ob.ml_modifier_active_index] if ob.modifiers else None
@@ -2573,7 +2574,7 @@ class DATA_PT_modifiers:
             if is_edit_poly_modifier(md):
                 draw_edit_poly_settings(layout, ob, md)
             elif md.node_group:
-                if not "Edit Mesh" in md.node_group.name:
+                if not is_freeze_mesh_node_group(md.node_group):
                     self._geometry_nodes_inputs(layout, ob, md, split_factor)
                     self.draw_warning(layout, ob, md)
                     self._nodes_4_0_outputs(layout, ob, md, split_factor)
