@@ -607,19 +607,16 @@ class EditmeshModifier(bpy.types.Operator):
     use_selected_objects: bpy.props.BoolProperty(default=False, options={'HIDDEN', 'SKIP_SAVE'}) # type: ignore
 
     def invoke(self, context, event):
-        global ev 
-        ev = []
+        # Modifier keys only set the operator properties, so execute() works
+        # the same when the operator is called from a script (no invoke).
         if event.ctrl:
             self.insert_after_active = True
-            ev.append("CTRL")
         if event.alt:
             self.use_selected_objects = True
-            ev.append("ALT")
-        
+
         return self.execute(context)
 
     def execute(self, context):
-        global ev
         if not context.active_object:
             self.report({'ERROR'}, "No active object found")
             return {'CANCELLED'}
@@ -658,7 +655,7 @@ class EditmeshModifier(bpy.types.Operator):
 
             mod_is_visiable = []
 
-            if self.insert_after_active or "CTRL" in ev:
+            if self.insert_after_active:
                 active_mod_index = obj.ml_modifier_active_index
                 modifier_index_map = {mod: i for i, mod in enumerate(obj.modifiers)}
 
@@ -679,7 +676,7 @@ class EditmeshModifier(bpy.types.Operator):
             freeze_node_group = get_freeze_mesh_node_group()
 
             edit_mesh_modifier = obj.modifiers.new(name=FREEZE_MESH_NAME, type='NODES')
-            if "CTRL" in ev: # move the edit_mesh_modifier after the active modifier
+            if self.insert_after_active: # move the edit_mesh_modifier after the active modifier
                 obj.modifiers.move(len(obj.modifiers) - 1, active_mod_index + 1)
 
             # add new node group to the modifier
