@@ -76,7 +76,7 @@
 - **Edit Poly modifier (Blender 5.2+)**, a non-destructive edit step inside the modifier stack, like 3ds Max's Edit Poly
   - Add it from the Edit category of the Add Modifier menu or the modifier search. Hold Ctrl to add it after the active modifier.
   - It bakes the result of the modifiers above it into an editable mesh, without applying them. Modifiers below it work on the edited mesh.
-  - With the Edit Poly modifier active, press Tab (or click Edit) to edit its mesh in Edit Mode. Press Tab again, or click "Finish Edit Poly" in the 3D View header, to finish.
+  - With the Edit Poly modifier active, press Tab (or click Edit) to edit its mesh in Edit Mode. Press Tab again to finish.
   - While editing, the object shows the result of the whole stack live and the edited mesh is drawn as a wireframe cage. Turn off "Edit Poly: Show End Result" in the preferences to see only the edited mesh instead.
   - **Follow Upstream** (on by default): vertex movement of the modifiers above (e.g. Displace, Armature or Shape Keys) is added on top of your edits. This only works while the vertex count above stays the same. If it changes, the panel shows a warning and the edits stay as they are. Use Rebuild to start over from the new result.
   - **Rebuild** bakes the modifiers above again and discards all edits of that modifier

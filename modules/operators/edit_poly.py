@@ -793,14 +793,6 @@ def draw_add_menu_item(self, context):
         self.layout.operator(OBJECT_OT_ml_edit_poly_add.bl_idname, icon='EDITMODE_HLT')
 
 
-def draw_edit_mode_header(self, context):
-    """Show a Finish button in the 3D View header during an edit session."""
-    if is_session_cache(context.active_object):
-        row = self.layout.row()
-        row.alert = True
-        row.operator(OBJECT_OT_ml_edit_poly_edit.bl_idname, text="Finish Edit Poly", icon='CHECKMARK')
-
-
 classes = (
     OBJECT_OT_ml_edit_poly_add,
     OBJECT_OT_ml_edit_poly_edit,
@@ -812,7 +804,6 @@ classes = (
 def register():
     if hasattr(bpy.types, "OBJECT_MT_modifier_add_edit"):
         bpy.types.OBJECT_MT_modifier_add_edit.append(draw_add_menu_item)
-    bpy.types.VIEW3D_HT_header.append(draw_edit_mode_header)
     bpy.app.handlers.depsgraph_update_post.append(_depsgraph_handler)
     bpy.app.handlers.load_post.append(_load_post_handler)
     bpy.app.handlers.undo_post.append(_undo_post_handler)
@@ -822,7 +813,6 @@ def register():
 def unregister():
     if hasattr(bpy.types, "OBJECT_MT_modifier_add_edit"):
         bpy.types.OBJECT_MT_modifier_add_edit.remove(draw_add_menu_item)
-    bpy.types.VIEW3D_HT_header.remove(draw_edit_mode_header)
     for handlers, func in ((bpy.app.handlers.depsgraph_update_post, _depsgraph_handler),
                            (bpy.app.handlers.load_post, _load_post_handler),
                            (bpy.app.handlers.undo_post, _undo_post_handler),
