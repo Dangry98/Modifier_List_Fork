@@ -27,6 +27,7 @@ from ..utils import (
     is_modifier_local,
     is_edit_mesh_modifier
 )
+from ..operators.edit_poly import is_edit_poly_modifier, draw_edit_poly_stack_box
 
 
 BLENDER_VERSION_MAJOR_POINT_MINOR = float(bpy.app.version_string[0:4].strip("."))
@@ -838,7 +839,9 @@ class OBJECT_UL_modifier_list(UIList):
                 row = layout.row()
                 row.alert = is_modifier_disabled(mod)
 
-                if not is_edit_mesh_modifies:
+                if is_edit_poly_modifier(mod):
+                    row.label(text="", translate=False, icon='MESH_DATA')
+                elif not is_edit_mesh_modifies:
                     row.label(text="", translate=False, icon_value=layout.icon(mod))
                 else:
                     row.label(text="", translate=False, icon="EDITMODE_HLT")
@@ -1347,5 +1350,9 @@ def modifiers_ui_with_stack(context, layout, use_in_popup=False):
                 layout.label(text="Add New Modifier Shift + A")
     else:
         layout.operator("wm.call_menu", text="Add Modifier", icon='ADD').name = "OBJECT_MT_modifier_add"
+    # === Edit Poly controls (not drawable inside Blender's own panel) ===
+    if not greacepencil:
+        draw_edit_poly_stack_box(layout, ob)
+
     # === Modifier stack ===
     layout.template_modifiers()

@@ -6,6 +6,7 @@ from bpy.types import Operator
 from ... import __package__ as base_package
 
 from . import lattice_toggle_editmode, lattice_toggle_editmode_prop_editor
+from .edit_poly import get_cache, is_edit_poly_modifier, remove_cache_if_unused
 from ..utils import (
     delete_gizmo_object,
     delete_ml_vertex_group,
@@ -56,10 +57,15 @@ class OBJECT_OT_ml_modifier_remove(Operator):
         if self.delete_gizmo or prefs.always_delete_gizmo:
             self.remove_gizmo_and_vertex_group(context, ml_active_ob, active_mod)
 
+        edit_poly_cache = get_cache(active_mod) if is_edit_poly_modifier(active_mod) else None
+
         ### Draise - added "with" for Blender 4.0.0 compatibility
         with context.temp_override(id=ml_active_ob):
             bpy.ops.object.modifier_remove('INVOKE_DEFAULT', modifier=active_mod.name)
         ml_active_ob.ml_modifier_active_index = np.clip(active_mod_index - 1, 0, 999)
+
+        # Delete the Edit Poly cache unless a duplicate still uses it
+        remove_cache_if_unused(edit_poly_cache)
 
         return {'FINISHED'}
 

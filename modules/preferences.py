@@ -459,7 +459,19 @@ class Preferences(AddonPreferences):
         description="Show the apply, copy and pin bar in the Properties Editor",
         default=True,
         update=use_properties_editor_callback)
-    
+
+    edit_poly_tab_override: BoolProperty(
+        name="Tab Edits Edit Poly",
+        description=("In Object Mode, Tab edits the active Edit Poly modifier instead of "
+                     "the original mesh (Blender 5.2+)"),
+        default=True)
+
+    edit_poly_show_end_result: BoolProperty(
+        name="Edit Poly: Show End Result",
+        description=("While editing an Edit Poly modifier, show the result of the whole "
+                     "modifier stack and draw the edited mesh as a wireframe cage"),
+        default=True)
+
     classic_display_order: BoolProperty(
         name="Classic Visibility Buttons Order",
         description="Display show modifiers visibilty buttons in the classic order",
@@ -681,6 +693,12 @@ class Preferences(AddonPreferences):
             row = layout.row()
             row.prop(self, "show_apply_copy_pin_bar")
         row.prop(self, "show_general_settings_region")
+
+        if bpy.app.version >= (5, 2, 0):
+            row = layout.row()
+            row.label(text="Edit Poly:")
+            row.prop(self, "edit_poly_tab_override")
+            row.prop(self, "edit_poly_show_end_result")
 
 
         # template_modifiers() doesn't currently work outside of

@@ -52,6 +52,9 @@ class OBJECT_OT_ml_modifier_add(Operator):
                 bpy.ops.object.shade_auto_smooth()
             return {'FINISHED'}
         
+        if self.modifier_type == "EDIT_POLY":
+            return bpy.ops.object.ml_edit_poly_add("INVOKE_DEFAULT")
+
         if self.modifier_type == "EDIT_MESH":
             bpy.ops.object.edit_mesh_modifier("INVOKE_DEFAULT")
             return {'FINISHED'}

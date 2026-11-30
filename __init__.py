@@ -90,6 +90,7 @@ from .modules.icons import register_icons, unregister_icons
 from .modules.ui.sidebar import unregister_sidebar_icon, get_sidebar_icon
 from .modules.properties import register_ml_properties, unregister_ml_properties
 from .keymap import register_keymap, unregister_keymap
+from .modules.operators import edit_poly
 
 all_classes = []
 
@@ -168,10 +169,16 @@ def register():
     register_icons()
     register_modifier_panel_ui()
     update_sidebar_category()
+    for cls in edit_poly.classes:
+        bpy.utils.register_class(cls)
+    edit_poly.register()
     register_keymap()
 
 def unregister():
     unregister_keymap()
+    edit_poly.unregister()
+    for cls in reversed(edit_poly.classes):
+        bpy.utils.unregister_class(cls)
     unregister_modifier_panel_ui()
     unregister_sidebar_panels()
     unregister_ml_preferences()

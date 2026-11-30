@@ -39,6 +39,13 @@ def register_keymap():
         kmi.properties.type = 'remove modifier'
         addon_keymaps.append((km, kmi))
 
+        # Edit Poly: Tab edits the active Edit Poly modifier. The operator's
+        # poll fails otherwise, so Blender's own Tab still runs.
+        if bpy.app.version >= (5, 2, 0):
+            km = wm.keyconfigs.addon.keymaps.new(name='Object Mode')
+            kmi = km.keymap_items.new("object.ml_edit_poly_tab", 'TAB', 'PRESS')
+            addon_keymaps.append((km, kmi))
+
 
 def unregister_keymap():
     """Unregisters the keymap.

@@ -6,6 +6,7 @@ from bpy.types import Operator
 from ... import __package__ as base_package
 
 from . import lattice_toggle_editmode, lattice_toggle_editmode_prop_editor
+from .edit_poly import get_cache, is_edit_poly_modifier, remove_cache_if_unused
 from ..modifier_categories import CURVE_SURFACE_TEXT_DEFORM_NAMES_ICONS_TYPES
 from ..multiuser_data_modifier_apply_utils import LinkedObjectDataChanger
 from ..utils import (
@@ -115,6 +116,7 @@ class ApplyModifier:
         gizmo_ob = get_gizmo_object_from_modifier(mod)
         vert_group = mod.vertex_group if hasattr(mod, "vertex_group") else None
         mod_type = mod.type
+        edit_poly_cache = get_cache(mod) if is_edit_poly_modifier(mod) else None
 
         is_editmode = context.mode.startswith("EDIT")
 
@@ -146,6 +148,9 @@ class ApplyModifier:
         if self.multi_user_data_apply_method == 'APPLY_TO_ALL':
             self.remove_modifier_from_instances(ml_active_ob_init_data_name, mod_name, mod_type)
             self.linked_object_data_changer.assign_new_data_to_other_instances()
+
+        # The edited mesh is now in the object data: drop the Edit Poly cache
+        remove_cache_if_unused(edit_poly_cache)
 
         # Report if the modifier was not first
         if active_mod_index != 0:

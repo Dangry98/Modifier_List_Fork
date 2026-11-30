@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+New features:
+- Edit Poly modifier (Blender 5.2+): a non-destructive edit step inside the modifier stack. It bakes the modifiers above it into an editable mesh without applying them, and modifiers below it keep working on the edited mesh.
+  - Press Tab with the modifier active (or click Edit) to edit it, and Tab again to finish
+  - Follow Upstream: vertex movement of the modifiers above is added on top of the edits while their vertex count stays the same
+  - Rebuild discards the edits and bakes the modifiers above again
+  - Works with both the list and the stack layout
+  - New preferences: "Tab Edits Edit Poly" and "Edit Poly: Show End Result"
+
 ## Modifier List 1.7.92 - 14.1.2024
 
 New features:

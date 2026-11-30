@@ -8,15 +8,20 @@ _mods_enum = bpy.types.Modifier.bl_rna.properties['type'].enum_items
 # because it's not meant to be seen by users.
 auto_smooth = ('Auto Smooth', 'MOD_EDGESPLIT', 'AUTO_SMOOTH')
 edit_mesh = ('Edit Mesh', 'EDITMODE_HLT', 'EDIT_MESH')
+# Edit Poly is a Geometry Nodes based pseudo modifier (see operators/edit_poly.py)
+edit_poly = ('Edit Poly', 'MESH_DATA', 'EDIT_POLY')
 _mods =[(mod.name, mod.icon, mod.identifier) for mod in _mods_enum
                                    if mod.name != "Surface" and "GREASE_PENCIL" not in mod.identifier]
 _mods.insert(next(_mods.index(mod) for mod in _mods if mod[0] == "Array"), auto_smooth)
 _mods.insert(next(_mods.index(mod) for mod in _mods if mod[0] == "Array"), edit_mesh)
+if bpy.app.version >= (5, 2, 0):
+    _mods.insert(next(_mods.index(mod) for mod in _mods if mod[0] == "Array"), edit_poly)
 
 ALL_MODIFIERS_NAMES_ICONS_TYPES = _mods
 
 # === All modifier by categories ===
-_edit_end = next(_mods.index(mod) + 1 for mod in _mods if mod[0] == "Edit Mesh")
+# Matched by identifier, so renaming the entries doesn't break the categories
+_edit_end = next(_mods.index(mod) + 1 for mod in reversed(_mods) if mod[2] in {"EDIT_MESH", "EDIT_POLY"})
 _gen_start = next(_mods.index(mod) for mod in _mods if mod[0] == "Array")
 _gen_end = next(_mods.index(mod) + 1 for mod in _mods if mod[0] == "Wireframe")
 _def_start = next(_mods.index(mod) for mod in _mods if mod[0] == "Armature")

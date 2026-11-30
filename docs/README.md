@@ -73,6 +73,17 @@
   - The settings of the lattice object are shown among the modifier settings, so everything is in the same place
   - When applying or removing the modifier, hold shift to remove the lattice object and the vertex group (unless the group was manually created and its name doesn't start with "ML") at the same time
   - If for some reason the context pinning doesn't automatically turn back off, just click the pin icon in the header to unpin the context
+- **Edit Poly modifier (Blender 5.2+)**, a non-destructive edit step inside the modifier stack, like 3ds Max's Edit Poly
+  - Add it from the Edit category of the Add Modifier menu or the modifier search. Hold Ctrl to add it after the active modifier.
+  - It bakes the result of the modifiers above it into an editable mesh, without applying them. Modifiers below it work on the edited mesh.
+  - With the Edit Poly modifier active, press Tab (or click Edit) to edit its mesh in Edit Mode. Press Tab again, or click "Finish Edit Poly" in the 3D View header, to finish.
+  - While editing, the object shows the result of the whole stack live and the edited mesh is drawn as a wireframe cage. Turn off "Edit Poly: Show End Result" in the preferences to see only the edited mesh instead.
+  - **Follow Upstream** (on by default): vertex movement of the modifiers above (e.g. Displace, Armature or Shape Keys) is added on top of your edits. This only works while the vertex count above stays the same. If it changes, the panel shows a warning and the edits stay as they are. Use Rebuild to start over from the new result.
+  - **Rebuild** bakes the modifiers above again and discards all edits of that modifier
+  - The edited mesh is stored in a hidden object that isn't linked to any scene. It's deleted when you apply or remove the modifier with Modifier List.
+  - Duplicated objects share the edited mesh until you edit one of them; then it gets its own copy
+  - The Tab shortcut can be turned off in the preferences ("Tab Edits Edit Poly")
+  - Difference to Freeze Mesh: Freeze Mesh applies the stack into the object's mesh and hides the frozen modifiers, so changing them does nothing until you unfreeze. Edit Poly keeps the original mesh and the modifiers above untouched and live.
 - **Customizable modifier default settings**
   - They can be found in the addon preferences
   - In some cases one setting affects another, which can be confusing. Example: Wertex Weight Proximity's proximity_geometry enum's 'FACE' option is synched with the invert_mask_vertex_groupin setting. Hopefully these kind of situations are rare.
