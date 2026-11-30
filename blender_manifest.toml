@@ -3,7 +3,7 @@ schema_version = "1.0.0"
 id = "Modifier_List_Fork"
 version = "2.0.4"
 name = "Modifier List"
-tagline = "Enhanced Modifier UI/Features, now with Edit Mesh Modifier"
+tagline = "Enhanced Modifier UI/Features, now with Freeze Mesh"
 maintainer = "Antti Tikka, Draise, Dan-Gry"
 type = "add-on"
 

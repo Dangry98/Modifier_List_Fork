@@ -3,8 +3,14 @@ from mathutils import Matrix, Vector
 from mathutils.geometry import distance_point_to_plane
 
 from typing import Union
-from .modifier_categories import (ALL_MODIFIERS_NAMES_ICONS_TYPES, ESSENTIALS_ASSET_FAVOURITES,
-                                  HAVE_GIZMO_PROPERTY)
+from .modifier_categories import (
+    ALL_MODIFIERS_NAMES_ICONS_TYPES,
+    ESSENTIALS_ASSET_FAVOURITES,
+    HAVE_GIZMO_PROPERTY,
+    FREEZE_MESH_NAME,
+    FREEZE_MESH_LEGACY_NAMES,
+    is_freeze_mesh_modifier,
+)
 from .. import __package__ as base_package
 BLENDER_VERSION_MAJOR_POINT_MINOR = float(bpy.app.version_string[0:4].strip("."))
 
@@ -27,12 +33,7 @@ def sync_bpy_object_props(source, dest):
 # ======================================================================
 
 def active_is_edit_mesh_modifier(mod):
-    is_edit_mesh_modifies = False
-    if mod.type == 'NODES':
-        if mod.node_group:
-            if "Edit Mesh" in mod.node_group.name:
-                is_edit_mesh_modifies = True
-    return is_edit_mesh_modifies
+    return is_freeze_mesh_modifier(mod)
 
 def object_type_has_modifiers(object):
     obs_with_mods = {
@@ -52,8 +53,11 @@ def object_type_has_modifiers(object):
 
 def get_favourite_modifiers():
     prefs = bpy.context.preferences.addons[base_package].preferences
-    return {attr: getattr(prefs, attr) for attr in prefs.__annotations__
-            if attr.startswith("modifier_") and attr[-1].isdigit()}
+    favourites = {attr: getattr(prefs, attr) for attr in prefs.__annotations__
+                  if attr.startswith("modifier_") and attr[-1].isdigit()}
+    # Preferences saved before the rename store "Edit Mesh"; map it to the new name.
+    return {attr: FREEZE_MESH_NAME if mod in FREEZE_MESH_LEGACY_NAMES else mod
+            for attr, mod in favourites.items()}
 
 
 def favourite_modifiers_names_icons_types():
@@ -459,12 +463,8 @@ def _fit_lattice_to_object(object, lattice_object):
     _set_lattice_points(lattice_object, dims)
 
 def is_edit_mesh_modifier(mod):
-    is_edit_mesh_modifies = False
-    if mod.type == 'NODES':
-        if mod.node_group:
-            if "Edit Mesh" in mod.node_group.name:
-                is_edit_mesh_modifies = True
-    return is_edit_mesh_modifies
+    """True for a Freeze Mesh modifier (formerly named Edit Mesh)."""
+    return is_freeze_mesh_modifier(mod)
 
 def _set_lattice_vertex_groups_and_pos(gizmo_object):
     """Position a lattice gizmo object"""
