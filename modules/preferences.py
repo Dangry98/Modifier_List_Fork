@@ -41,7 +41,14 @@ def fill_prefs(prefs_dict, prefs):
         if isinstance(prop_in_prefs, PropertyGroup):
             fill_prefs(prefs_dict[prop], prop_in_prefs)
         else:
-            setattr(prefs, prop, ensure_valid_read_value(prefs_dict[prop]))
+            try:
+                setattr(prefs, prop, ensure_valid_read_value(prefs_dict[prop]))
+            except (TypeError, ValueError) as e:
+                # A value saved by another Blender version can have a
+                # different type (e.g. Mesh Cache's flip_axis is a set
+                # before 4.4 and a bool vector after). Skip it instead of
+                # failing to enable the addon.
+                print(f"Modifier List: skipped preference '{prop}': {e}")
 
 
 def read_prefs(prefs_file):
@@ -100,7 +107,7 @@ def write_prefs():
     ml_config_dir = os.path.join(config_dir, base_package)
 
     if not os.path.exists(ml_config_dir):
-        os.mkdir(ml_config_dir)
+        os.makedirs(ml_config_dir, exist_ok=True)
 
     prefs_file = os.path.join(ml_config_dir, "preferences.json")
 
@@ -120,6 +127,25 @@ skip_writing_prefs = False
 def prefs_callback(self, context):
     if not skip_writing_prefs:
         write_prefs()
+
+
+def show_geometry_nodes_assets_callback(self, context):
+    from . import asset_library_search
+    from .properties import set_search_collection_items
+    if self.show_geometry_nodes_assets and self.search_asset_libraries:
+        asset_library_search.scan()
+    else:
+        set_search_collection_items()
+    prefs_callback(self, context)
+
+
+def search_asset_libraries_callback(self, context):
+    from . import asset_library_search
+    if self.search_asset_libraries and self.show_geometry_nodes_assets:
+        asset_library_search.scan()
+    else:
+        asset_library_search.clear()
+    prefs_callback(self, context)
 
 
 def use_properties_editor_callback(self, context):
@@ -532,6 +558,24 @@ class Preferences(AddonPreferences):
     modifier_11: StringProperty(description="Add a favourite modifier", update=prefs_callback)
     modifier_12: StringProperty(description="Add a favourite modifier", update=prefs_callback)
 
+    show_geometry_nodes_assets: BoolProperty(
+        name="Show Geometry Nodes Modifier Assets",
+        description="Show geometry nodes modifier assets (built-in essentials such as "
+                    "the new Array and Scatter on Surface, and assets from your asset "
+                    "libraries) in the Add Modifier menu and search. \n"
+                    "Search then uses Blender's menu search instead of the search field",
+        default=True,
+        update=show_geometry_nodes_assets_callback)
+
+    search_asset_libraries: BoolProperty(
+        name="Search Asset Libraries",
+        description="Also list the geometry nodes modifier assets from your asset libraries "
+                    "in the search field.\n"
+                    "The libraries are scanned in the background after starting Blender. "
+                    "Only new or changed files are read again",
+        default=False,
+        update=search_asset_libraries_callback)
+
     use_icons_in_favourites: BoolProperty(
         name="Show Icons In Favourites",
         description="Use icons in favourite modifier buttons",
@@ -753,6 +797,18 @@ class Preferences(AddonPreferences):
         if prefs_ui_props.general_expand:
             box.prop(self, "insert_modifier_after_active")
             box.prop(self, "disallow_applying_hidden_modifiers")
+            box.prop(self, "show_geometry_nodes_assets")
+            row = box.row()
+            row.active = self.show_geometry_nodes_assets
+            row.separator()
+            row.prop(self, "search_asset_libraries")
+            if self.search_asset_libraries:
+                from . import asset_library_search
+                sub = row.row()
+                sub.enabled = not asset_library_search.is_scanning()
+                text = ("Scanning..." if asset_library_search.is_scanning() else
+                        f"Rescan ({len(asset_library_search.library_assets())} found)")
+                sub.operator("wm.ml_rescan_asset_libraries", text=text, icon='FILE_REFRESH')
 
             split = box.split()
             split.label(text="Icon Color")
@@ -776,14 +832,28 @@ class Preferences(AddonPreferences):
         if prefs_ui_props.popup_expand:
             row = box.row()
             import rna_keymap_ui
-            kc = bpy.context.window_manager.keyconfigs.addon
+            # Draw the user keyconfig's copy of the keymap item. Changes
+            # made to the addon keyconfig's item aren't saved, so they
+            # would be lost on restart.
+            kc = bpy.context.window_manager.keyconfigs.user
             from ..keymap import addon_keymaps
 
-            for km, kmi in addon_keymaps:
-                if kmi.name == "Modifier Popup":
-                    row = box.row()
-                    row.context_pointer_set("keymap", km)
-                    rna_keymap_ui.draw_kmi([], kc, km, kmi, row, 0)
+            for addon_km, addon_kmi in addon_keymaps:
+                if addon_kmi.name != "Modifier Popup":
+                    continue
+
+                km = kc.keymaps.get(addon_km.name)
+                if km is None:
+                    continue
+
+                kmi = next((item for item in km.keymap_items
+                            if item.idname == addon_kmi.idname), None)
+                if kmi is None:
+                    continue
+
+                row = box.row()
+                row.context_pointer_set("keymap", km)
+                rna_keymap_ui.draw_kmi([], kc, km, kmi, row, 0)
 
             row = box.row()
             row.label(text="Width")

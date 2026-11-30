@@ -41,6 +41,55 @@ def geomod_get_identifier(identifier_name, modifier=None, sockets=None):
     return sockets.get(identifier_name).identifier
   
 
+
+# Nodes that use named attributes and how they use them.
+_NAMED_ATTRIBUTE_NODE_USAGE = {
+    'GeometryNodeInputNamedAttribute': "Read",
+    'GeometryNodeStoreNamedAttribute': "Write",
+    'GeometryNodeRemoveAttribute': "Remove",
+}
+
+
+def _named_attributes_used_by(node_group):
+    """Named attributes used by a geometry node group and its nested
+    groups, as {name: {"Read", "Write", "Remove"}}, and whether some
+    names are set by links (those can't be known without evaluating).
+
+    Blender's own panel gets this from the evaluation log, which isn't
+    available in Python, so the node tree is scanned instead.
+    """
+    usages = {}
+    has_linked_names = False
+    visited = set()
+    stack = [node_group] if node_group else []
+
+    while stack:
+        tree = stack.pop()
+        if tree in visited:
+            continue
+        visited.add(tree)
+
+        for node in tree.nodes:
+            if node.mute:
+                continue
+            if node.bl_idname == 'GeometryNodeGroup' and node.node_tree:
+                stack.append(node.node_tree)
+                continue
+
+            usage = _NAMED_ATTRIBUTE_NODE_USAGE.get(node.bl_idname)
+            if usage is None:
+                continue
+
+            name_socket = node.inputs.get("Name")
+            if name_socket is None:
+                continue
+            if name_socket.is_linked:
+                has_linked_names = True
+            elif name_socket.default_value:
+                usages.setdefault(name_socket.default_value, set()).add(usage)
+
+    return usages, has_linked_names
+
 class DATA_PT_modifiers:
 
     def __init__(self, context):
@@ -2427,6 +2476,17 @@ class DATA_PT_modifiers:
                     op2.modifier_name = md.name
                     op2.bake_id = md.bakes[i].bake_id
 
+                    # Per bake node settings, like in Blender's Bake panel.
+                    # The paths support templates in Blender 5.3+, which
+                    # Blender validates in the field itself.
+                    bake = md.bakes[i]
+                    col = layout.column(align=True)
+                    if hasattr(bake, "bake_target"):
+                        col.prop(bake, "bake_target", text="Target")
+                    col.prop(bake, "use_custom_path", text="Custom Path")
+                    if bake.use_custom_path:
+                        col.prop(bake, "directory", text="Path")
+
                 # op = row.operator("object.geometry_node_bake_single", text="Bake")
                 # op.session_uid = md.id_data.session_uid
                 # op.modifier_name = md.name
@@ -2434,7 +2494,21 @@ class DATA_PT_modifiers:
                 
 
             def named_attributes():
-                layout.label(text="Named Attributes WIP")    
+                usages, has_linked_names = _named_attributes_used_by(md.node_group)
+                if not usages and not has_linked_names:
+                    layout.label(text="No named attributes used")
+                    return
+
+                col = layout.column(align=True)
+                for name in sorted(usages):
+                    row = col.row(align=True)
+                    row.label(text=name, icon='NONE')
+                    sub = row.row(align=True)
+                    sub.alignment = 'RIGHT'
+                    sub.label(text=", ".join(u for u in ("Read", "Write", "Remove")
+                                             if u in usages[name]))
+                if has_linked_names:
+                    col.label(text="Some names come from links and aren't listed", icon='INFO')
 
 
             if BLENDER_VERSION_MAJOR_POINT_MINOR > 4.0:  
@@ -2450,12 +2524,11 @@ class DATA_PT_modifiers:
                         # if panel_bake:
                         draw_bake_directory()
                         
-                        # have not figured out how to get the used attributes
-
-                        # header, panel_named_attributes = layout.panel(idname="Named Attributes", default_closed=True)
-                        # header.label(text="Named Attributes")
-                        # # if panel_named_attributes:
-                        # #     named_attributes()
+                        header, panel_named_attributes = layout.panel(
+                            idname="Named Attributes", default_closed=True)
+                        header.label(text="Named Attributes")
+                        if panel_named_attributes:
+                            named_attributes()
                         
         get_outputs_prop_id()
 

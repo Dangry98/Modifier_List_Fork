@@ -3,7 +3,8 @@ from mathutils import Matrix, Vector
 from mathutils.geometry import distance_point_to_plane
 
 from typing import Union
-from .modifier_categories import ALL_MODIFIERS_NAMES_ICONS_TYPES, HAVE_GIZMO_PROPERTY
+from .modifier_categories import (ALL_MODIFIERS_NAMES_ICONS_TYPES, ESSENTIALS_ASSET_FAVOURITES,
+                                  HAVE_GIZMO_PROPERTY)
 from .. import __package__ as base_package
 BLENDER_VERSION_MAJOR_POINT_MINOR = float(bpy.app.version_string[0:4].strip("."))
 
@@ -60,8 +61,11 @@ def favourite_modifiers_names_icons_types():
     modifiers.
     """
     all_mods_dict = {mod[0]: mod for mod in ALL_MODIFIERS_NAMES_ICONS_TYPES}
+    all_mods_dict.update({mod[0]: mod for mod in ESSENTIALS_ASSET_FAVOURITES})
     favorite_mods = get_favourite_modifiers().values()
-    return (all_mods_dict[mod] if mod else (None, None, None) for mod in favorite_mods)
+    # A favourite that doesn't exist in this Blender version (e.g. an
+    # asset saved in a newer version) is shown as an empty slot.
+    return (all_mods_dict.get(mod, (None, None, None)) for mod in favorite_mods)
 
 def get_ml_active_object() -> Union[bpy.types.Object, None]:
     """Get the active object or if some object is pinned, get that"""

@@ -1,8 +1,10 @@
-import bpy, os, functools
+import bpy, os, functools, json
 from bpy.app.handlers import persistent
 from bpy.props import *
 from bpy.types import PropertyGroup
 from . import modifier_categories
+from .. import __package__ as base_package
+from . import asset_library_search
 from pathlib import Path
 
 assets_dic = []
@@ -178,6 +180,35 @@ def on_pinned_object_change(self, context):
             pass
 
 
+ESSENTIALS_ASSET_PREFIX = modifier_categories.ESSENTIALS_ASSET_PREFIX
+# Prefix of the value of an asset from the user's asset libraries,
+# followed by a JSON list of the library name, the .blend file path
+# relative to the library and the asset name.
+LIBRARY_ASSET_PREFIX = "LIBRARY_ASSET:"
+
+# Search collection and modifiers per object type.
+_SEARCH_COLLECTIONS = (
+    ("mesh_modifiers", 'MESH', modifier_categories.MESH_ALL_NAMES_ICONS_TYPES),
+    ("curve_text_modifiers", 'CURVE', modifier_categories.CURVE_TEXT_ALL_NAMES_ICONS_TYPES),
+    ("curves_modifiers", 'CURVES', modifier_categories.CURVES_ALL_NAMES_ICONS_TYPES),
+    ("lattice_modifiers", 'LATTICE', modifier_categories.LATTICE_ALL_NAMES_ICONS_TYPES),
+    ("pointcloud_modifiers", 'POINTCLOUD', modifier_categories.POINTCLOUD_ALL_NAMES_ICONS_TYPES),
+    ("surface_modifiers", 'SURFACE', modifier_categories.SURFACE_ALL_NAMES_ICONS_TYPES),
+    ("volume_modifiers", 'VOLUME', modifier_categories.VOLUME_ALL_NAMES_ICONS_TYPES),
+    ("empty_modifiers", 'EMPTY', modifier_categories.EMPTY_ALL_NAMES_ICONS_TYPES),
+)
+
+SEARCH_COLLECTION_BY_OBJECT_TYPE = {ob_type: name for name, ob_type, _ in _SEARCH_COLLECTIONS}
+SEARCH_COLLECTION_BY_OBJECT_TYPE['FONT'] = "curve_text_modifiers"
+
+
+def _show_geometry_nodes_assets():
+    # The preferences don't exist yet early in registering.
+    addon = bpy.context.preferences.addons.get(base_package)
+    prefs = addon.preferences if addon is not None else None
+    return prefs is not None and prefs.show_geometry_nodes_assets
+
+
 def set_all_modifier_collection_items():
     """This is to be called on loading a new file or reloading addons
     to make modifiers available in search.
@@ -186,166 +217,126 @@ def set_all_modifier_collection_items():
     sorted_names_icons_types = sorted(modifier_categories.ALL_MODIFIERS_NAMES_ICONS_TYPES,
                                       key=lambda mod: mod[0])
 
-    if not all_modifiers:
-        for name, _, mod in sorted_names_icons_types:
-            item = all_modifiers.add()
-            item.name = name
-            item.value = mod
+    all_modifiers.clear()
+    for name, _, mod in sorted_names_icons_types:
+        item = all_modifiers.add()
+        item.name = name
+        item.value = mod
 
-    # bpy.app.timers.register(functools.partial(get_assets, all_modifiers), first_interval=1.1)
+    # Modifiers that can be chosen as favourites: all built-in modifiers
+    # and the essentials geometry nodes modifier assets.
+    favourite_modifiers = bpy.context.window_manager.modifier_list.favourite_modifiers
+    favourite_modifiers.clear()
+    for name, _, value in sorted(sorted_names_icons_types
+                                 + list(modifier_categories.ESSENTIALS_ASSET_FAVOURITES)):
+        item = favourite_modifiers.add()
+        item.name = name
+        item.value = value
 
-def set_mesh_modifier_collection_items():
-    """This is to be called on loading a new file or reloading addons
-    to make modifiers available in search.
+
+def set_search_collection_items():
+    """Fill the per object type collections used by the search field.
+
+    When geometry nodes modifier assets are shown, the essentials assets
+    Blender lists next to the built-in modifiers are added too, and the
+    built-in modifiers they replace get a "(Legacy)" suffix, like in
+    Blender's own menu. This is a fixed list, so no asset library has to
+    be scanned.
+
+    The collections are cleared first, because they're saved in the
+    file and could be from another addon version or preference state.
     """
-    mesh_modifiers = bpy.context.window_manager.modifier_list.mesh_modifiers
-    sorted_names_icons_types = sorted(modifier_categories.MESH_ALL_NAMES_ICONS_TYPES,
-                                      key=lambda mod: mod[0])
+    ml_props = bpy.context.window_manager.modifier_list
+    use_assets = _show_geometry_nodes_assets()
+    addon = bpy.context.preferences.addons.get(base_package)
+    use_library_assets = (use_assets and addon is not None
+                          and addon.preferences.search_asset_libraries)
 
-    if not mesh_modifiers:
-        for name, _, mod in sorted_names_icons_types:
-            item = mesh_modifiers.add()
+    for collection_name, ob_type, mods in _SEARCH_COLLECTIONS:
+        items = []
+        for name, _, mod in mods:
+            if use_assets and mod in modifier_categories.LEGACY_MODIFIER_TYPES:
+                name += " (Legacy)"
+            items.append((name, mod))
+
+        if use_assets and ob_type in modifier_categories.ESSENTIALS_GENERATE_OBJECT_TYPES:
+            items.extend((name, ESSENTIALS_ASSET_PREFIX + name)
+                         for name, _ in modifier_categories.ESSENTIALS_GENERATE_ASSETS)
+
+        if use_library_assets and ob_type in modifier_categories.GEOMETRY_NODES_SUPPORTED_OBJECT_TYPES:
+            names = {name for name, _ in items}
+            for library, relative_path, name in asset_library_search.library_assets():
+                # Tell apart assets with the same name as a modifier or
+                # another asset.
+                label = name if name not in names else f"{name} ({library})"
+                if label in names:
+                    label = f"{name} ({library}/{relative_path})"
+                names.add(label)
+                items.append((label, LIBRARY_ASSET_PREFIX
+                              + json.dumps([library, relative_path, name])))
+
+        collection = getattr(ml_props, collection_name)
+        collection.clear()
+        for name, value in sorted(items):
+            item = collection.add()
             item.name = name
-            # item.name = name + (" (legacy)")
-            item.value = mod
-
-    # bpy.app.timers.register(functools.partial(get_assets, mesh_modifiers), first_interval=1.2)
+            item.value = value
 
 
-def set_curve_text_modifier_collection_items():
-    """This is to be called on loading a new file or reloading addons
-    to make modifiers available in search.
-    """
-    curve_and_text_modifiers = bpy.context.window_manager.modifier_list.curve_text_modifiers
-    sorted_names_icons_types = sorted(modifier_categories.CURVE_TEXT_ALL_NAMES_ICONS_TYPES,
-                                      key=lambda mod: mod[0])
-
-    if not curve_and_text_modifiers:
-        for name, _, mod in sorted_names_icons_types:
-            item = curve_and_text_modifiers.add()
-            item.name = name
-            item.value = mod
-
-    # bpy.app.timers.register(functools.partial(get_assets, curve_and_text_modifiers), first_interval=1.3)
-
-def set_curves_modifier_collection_items():
-    """This is to be called on loading a new file or reloading addons
-    to make modifiers available in search.
-    """
-    curves_modifiers = bpy.context.window_manager.modifier_list.curves_modifiers
-    sorted_names_icons_types = sorted(modifier_categories.CURVES_ALL_NAMES_ICONS_TYPES,
-                                      key=lambda mod: mod[0])
-
-    if not curves_modifiers:
-        for name, _, mod in sorted_names_icons_types:
-            item = curves_modifiers.add()
-            item.name = name
-            item.value = mod
-
-    # bpy.app.timers.register(functools.partial(get_assets, curves_modifiers), first_interval=1.4)
-
-def set_lattice_modifier_collection_items():
-    """This is to be called on loading a new file or reloading addons
-    to make modifiers available in search.
-    """
-    lattice_modifiers = bpy.context.window_manager.modifier_list.lattice_modifiers
-    sorted_names_icons_types = sorted(modifier_categories.LATTICE_ALL_NAMES_ICONS_TYPES,
-                                      key=lambda mod: mod[0])
-
-    if not lattice_modifiers:
-        for name, _, mod in sorted_names_icons_types:
-            item = lattice_modifiers.add()
-            item.name = name
-            item.value = mod
-
-    # bpy.app.timers.register(functools.partial(get_assets, lattice_modifiers), first_interval=1.5)
-
-def set_pointcloud_modifier_collection_items():
-    """This is to be called on loading a new file or reloading addons
-    to make modifiers available in search.
-    """
-    pointcloud_modifiers = bpy.context.window_manager.modifier_list.pointcloud_modifiers
-    sorted_names_icons_types = sorted(modifier_categories.POINTCLOUD_ALL_NAMES_ICONS_TYPES,
-                                      key=lambda mod: mod[0])
-
-    if not pointcloud_modifiers:
-        for name, _, mod in sorted_names_icons_types:
-            item = pointcloud_modifiers.add()
-            item.name = name
-            item.value = mod
-
-    # bpy.app.timers.register(functools.partial(get_assets, pointcloud_modifiers), first_interval=1.6)
-
-
-def set_surface_modifier_collection_items():
-    """This is to be called on loading a new file or reloading addons
-    to make modifiers available in search.
-    """
-    surface_modifiers = bpy.context.window_manager.modifier_list.surface_modifiers
-    sorted_names_icons_types = sorted(modifier_categories.SURFACE_ALL_NAMES_ICONS_TYPES,
-                                      key=lambda mod: mod[0])
-
-    if not surface_modifiers:
-        for name, _, mod in sorted_names_icons_types:
-            item = surface_modifiers.add()
-            item.name = name
-            item.value = mod
-
-    # bpy.app.timers.register(functools.partial(get_assets, surface_modifiers), first_interval=1.7)
-
-
-def set_volume_modifier_collection_items():
-    """This is to be called on loading a new file or reloading addons
-    to make modifiers available in search.
-    """
-    volume_modifiers = bpy.context.window_manager.modifier_list.volume_modifiers
-    sorted_names_icons_types = sorted(modifier_categories.VOLUME_ALL_NAMES_ICONS_TYPES,
-                                      key=lambda mod: mod[0])
-
-    if not volume_modifiers:
-        for name, _, mod in sorted_names_icons_types:
-            item = volume_modifiers.add()
-            item.name = name
-            item.value = mod
-
-    # bpy.app.timers.register(functools.partial(get_assets, volume_modifiers), first_interval=1.8)
+def set_modifier_collection_items():
+    set_all_modifier_collection_items()
+    set_search_collection_items()
 
 
 @persistent
 def on_file_load(dummy):
-    set_all_modifier_collection_items()
-    set_mesh_modifier_collection_items()
-    set_curve_text_modifier_collection_items()
-    set_curves_modifier_collection_items()
-    set_lattice_modifier_collection_items()
-    set_pointcloud_modifier_collection_items()
-    set_surface_modifier_collection_items()
-    set_volume_modifier_collection_items()
+    set_modifier_collection_items()
+
+
+def add_modifier_by_search_value(value):
+    """Add a modifier from a search collection item value: a modifier
+    type or an essentials asset."""
+    if value.startswith(LIBRARY_ASSET_PREFIX):
+        library, relative_path, name = json.loads(value[len(LIBRARY_ASSET_PREFIX):])
+        bpy.ops.object.modifier_add_node_group(
+            'INVOKE_DEFAULT',
+            asset_library_type='CUSTOM',
+            asset_library_identifier=library,
+            relative_asset_identifier=relative_path + "/NodeTree/" + name)
+    elif value.startswith(ESSENTIALS_ASSET_PREFIX):
+        name = value[len(ESSENTIALS_ASSET_PREFIX):]
+        bpy.ops.object.modifier_add_node_group(
+            'INVOKE_DEFAULT',
+            asset_library_type='ESSENTIALS',
+            asset_library_identifier="",
+            relative_asset_identifier="nodes/geometry_nodes_essentials.blend/NodeTree/" + name)
+    else:
+        # Goes through Modifier List's operator so the user's modifier
+        # defaults are used.
+        bpy.ops.object.ml_modifier_add('INVOKE_DEFAULT', modifier_type=value)
 
 
 def add_modifier(self, context):
-    # Add modifier
     ml_props = bpy.context.window_manager.modifier_list
     mod_name = ml_props.modifier_to_add_from_search
 
     if mod_name == "":
         return None
-    
-    # is_asset = ml_props.all_modifiers[mod_name].is_asset
-    mod_type = ml_props.all_modifiers[mod_name].value
-    is_asset = False    
-    if not is_asset:
-        bpy.ops.object.ml_modifier_add('INVOKE_DEFAULT', modifier_type=mod_type)
-    else:
-        library = ml_props.all_modifiers[mod_name].library
-        asset_library_type = ml_props.all_modifiers[mod_name].asset_library_type
-        if asset_library_type == "ESSENTIALS":
-            library = ""
-            mod_type = "nodes/" + mod_type
-        bpy.ops.object.modifier_add_node_group(asset_library_type=asset_library_type, asset_library_identifier=library, relative_asset_identifier=mod_type)
-    # Executing an operator via a function doesn't create an undo event,
-    # so it needs to be added manually.
-    bpy.ops.ed.undo_push(message="Add Modifier")
+
+    from .utils import get_ml_active_object
+    ob = get_ml_active_object()
+    collection_name = SEARCH_COLLECTION_BY_OBJECT_TYPE.get(ob.type) if ob else None
+    collection = getattr(ml_props, collection_name) if collection_name else None
+    item = collection.get(mod_name) if collection is not None else None
+    if item is None:
+        item = ml_props.all_modifiers.get(mod_name)
+
+    if item is not None:
+        add_modifier_by_search_value(item.value)
+        # Executing an operator via a function doesn't create an undo
+        # event, so it needs to be added manually.
+        bpy.ops.ed.undo_push(message="Add Modifier")
+
     ml_props.modifier_to_add_from_search = ""
 
 
@@ -406,6 +397,11 @@ class SurfaceModifiersCollection(PropertyGroup):
     # asset_library_type: StringProperty(name="asset_library_type")
 
 
+class EmptyModifiersCollection(PropertyGroup):
+    # Collection Property for search
+    value: StringProperty(name="Type")
+
+
 class VolumeModifiersCollection(PropertyGroup):
     # Collection Property for search
     value: StringProperty(name="Type")
@@ -442,6 +438,7 @@ class ML_WindowManagerProperties(PropertyGroup):
         update=add_modifier,
         description="Search for a modifier and add it to the stack")
     all_modifiers: CollectionProperty(type=AllModifiersCollection)
+    favourite_modifiers: CollectionProperty(type=AllModifiersCollection)
     mesh_modifiers: CollectionProperty(type=MeshModifiersCollection)
     curve_text_modifiers: CollectionProperty(type=CurveTextModifiersCollection)
     curves_modifiers: CollectionProperty(type=CurvesModifiersCollection)
@@ -449,6 +446,7 @@ class ML_WindowManagerProperties(PropertyGroup):
     pointcloud_modifiers: CollectionProperty(type=PointcloudModifiersCollection)
     surface_modifiers: CollectionProperty(type=SurfaceModifiersCollection)
     volume_modifiers: CollectionProperty(type=VolumeModifiersCollection)
+    empty_modifiers: CollectionProperty(type=EmptyModifiersCollection)
     popup_tabs_items = [
         ("MODIFIERS", "Modifiers", "Modifiers", 'MODIFIER', 1),
         ("OBJECT_DATA", "Object Data", "Object Data", 'MESH_DATA', 2),
@@ -475,6 +473,7 @@ classes = (
     PointcloudModifiersCollection,
     SurfaceModifiersCollection,
     VolumeModifiersCollection,
+    EmptyModifiersCollection,
     ML_SceneProperties,
     ML_PreferencesUIProperties,
     ML_WindowManagerProperties
@@ -499,14 +498,7 @@ def register_ml_properties():
 
     bpy.app.handlers.load_post.append(on_file_load)
 
-    set_all_modifier_collection_items()
-    set_mesh_modifier_collection_items()
-    set_curve_text_modifier_collection_items()
-    set_curves_modifier_collection_items()
-    set_lattice_modifier_collection_items()
-    set_pointcloud_modifier_collection_items()
-    set_surface_modifier_collection_items()
-    set_volume_modifier_collection_items()
+    set_modifier_collection_items()
     # if not assets_dic:
     #     bpy.app.timers.register(functools.partial(get_all_modifier_assets), first_interval=1.0)
 

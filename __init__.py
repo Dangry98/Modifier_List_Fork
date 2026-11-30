@@ -38,7 +38,15 @@ from .modules.operators.object_smooth_shading_set import OBJECT_OT_ml_smooth_sha
 from .modules.operators.gizmo_object_reset_transform import OBJECT_OT_ml_gizmo_object_reset_transform
 from .modules.operators.collection_objects_smooth_shading_set import Collection_OT_ml_smooth_shading_set
 from .modules.ui.modifiers_ui import OBJECT_PT_ml_modifier_extras_for_sidebar
-from .modules.ui.modifiers_ui import OBJECT_MT_ml_add_modifier_menu
+from .modules.ui.modifiers_ui import (
+    OBJECT_MT_ml_add_modifier_menu,
+    OBJECT_MT_ml_modifier_add_edit,
+    OBJECT_MT_ml_modifier_add_generate,
+    OBJECT_MT_ml_modifier_add_deform,
+    OBJECT_MT_ml_modifier_add_normals,
+    OBJECT_MT_ml_modifier_add_physics,
+    OBJECT_MT_ml_modifier_add,
+)
 from .modules.operators.modifier_add import OBJECT_OT_ml_modifier_add
 from .modules.ui.attributes_ui import AtriOP
 from .modules.operators.preferences_favourite_modifiers_configuration_popup import WM_OT_ml_favourite_modifiers_configuration_popup
@@ -88,7 +96,9 @@ from .modules.preferences import register_ml_prefrences, unregister_ml_preferenc
 from .modules.ui.sidebar import unregister_sidebar_panels
 from .modules.icons import register_icons, unregister_icons
 from .modules.ui.sidebar import unregister_sidebar_icon, get_sidebar_icon
-from .modules.properties import register_ml_properties, unregister_ml_properties
+from .modules import asset_library_search
+from .modules.asset_library_search import WM_OT_ml_rescan_asset_libraries
+from .modules.properties import register_ml_properties, unregister_ml_properties, set_search_collection_items
 from .keymap import register_keymap, unregister_keymap
 from .modules.operators import edit_poly
 
@@ -114,6 +124,13 @@ OBJECT_OT_ml_gizmo_object_reset_transform,
 Collection_OT_ml_smooth_shading_set,
 OBJECT_PT_ml_modifier_extras_for_sidebar,
 OBJECT_MT_ml_add_modifier_menu,
+WM_OT_ml_rescan_asset_libraries,
+OBJECT_MT_ml_modifier_add_edit,
+OBJECT_MT_ml_modifier_add_generate,
+OBJECT_MT_ml_modifier_add_deform,
+OBJECT_MT_ml_modifier_add_normals,
+OBJECT_MT_ml_modifier_add_physics,
+OBJECT_MT_ml_modifier_add,
 OBJECT_OT_ml_modifier_add,
 AtriOP,
 MouseHoverOp,
@@ -166,6 +183,13 @@ def register():
             pass
     register_ml_properties()
     register_ml_prefrences()
+    # The search lists depend on a preference, so fill them again now
+    # that the preferences are registered and read.
+    set_search_collection_items()
+    # Find modifier assets in the asset libraries in the background.
+    if (bpy.context.preferences.addons[__package__].preferences.search_asset_libraries
+            and bpy.context.preferences.addons[__package__].preferences.show_geometry_nodes_assets):
+        asset_library_search.scan()
     register_icons()
     register_modifier_panel_ui()
     update_sidebar_category()
@@ -175,6 +199,7 @@ def register():
     register_keymap()
 
 def unregister():
+    asset_library_search.unregister()
     unregister_keymap()
     edit_poly.unregister()
     for cls in reversed(edit_poly.classes):

@@ -68,6 +68,15 @@ def favourite_modifiers_configuration_layout(context, layout):
         for name, icon, _ in modifier_categories.ALL_SIMULATE_NAMES_ICONS_TYPES:
             col.operator("ui.ml_favourite_modifier_toggle", text=name, icon=icon,
                          depress=name in favourite_mods).modifier = name
+
+        if modifier_categories.ESSENTIALS_ASSET_FAVOURITES:
+            col = row.column(align=True)
+            col.label(text="Assets")
+            col.separator(factor=0.3)
+            for name, icon, _ in modifier_categories.ESSENTIALS_ASSET_FAVOURITES:
+                text = name[:-len(modifier_categories.ASSET_FAVOURITE_SUFFIX)]
+                col.operator("ui.ml_favourite_modifier_toggle", text=text, icon=icon,
+                             depress=name in favourite_mods).modifier = name
         # layout.separator()
 
     # === Favourite slots ===
@@ -90,7 +99,7 @@ def favourite_modifiers_configuration_layout(context, layout):
         icon = 'LAYER_ACTIVE' if i == active_slot_index else 'LAYER_USED'
         sub_row.operator("ui.ml_active_favourite_modifier_slot_set", icon=icon, text="",
                          depress=i == active_slot_index).index = i
-        sub_row.prop_search(prefs, attr, ml_props, "all_modifiers", text="", icon='MODIFIER')
+        sub_row.prop_search(prefs, attr, ml_props, "favourite_modifiers", text="", icon='MODIFIER')
     col.prop(prefs, "use_icons_in_favourites")
     
 
