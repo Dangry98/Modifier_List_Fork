@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+New features:
+- Geometry nodes modifier assets in the Add Modifier menu: the built-in essentials (the new Array, Curve to Tube, Scatter on Surface...) are in their category columns, and the other asset catalogs (your own asset libraries, Hair...) are submenus in an Assets column. Can be turned off in the preferences (General > Show Geometry Nodes Modifier Assets).
+- The + button opens a menu like Blender's (categories as submenus, type to search), but adds built-in modifiers with your Modifier List defaults.
+- The search field also lists the essentials modifier assets (Blender 5.0+).
+- Optional: the search field can also list the modifier assets from your own asset libraries (preferences: General > Search Asset Libraries, off by default). The libraries are scanned in a background Blender process after starting Blender, so Blender doesn't freeze, and only new or changed files are read again. A Rescan button finds assets added later.
+- Built-in modifiers replaced by an asset show "(Legacy)", e.g. Array (Legacy), like in Blender.
+- dev_tools/benchmark_asset_modifiers.py measures the menu, panel and search list cost.
+- Empty objects (Blender 5.2+): search and add menus, for geometry nodes modifiers.
+- Shift+A in the Properties Editor opens Modifier List's Add Modifier menu, so your modifier defaults are used. Object types Modifier List doesn't support get Blender's menu.
+- The essentials modifier assets (e.g. Scatter on Surface) can be favourites. They're listed as "Name (Asset)" in the favourites setup.
+- Geometry nodes modifiers: a Named Attributes panel under Manage lists the attributes the node group reads, writes and removes (found by scanning the node tree, names set through links aren't listed).
+- Geometry nodes modifiers: each bake node shows its bake target and custom path. Bake paths support path templates in Blender 5.3+.
+
+Bug fixes:
+- Bake did nothing in unsaved files with the Packed bake target, but still disabled the modifiers before it. Modifiers are now only hidden after a successful bake. (#77)
+- Changing the popup shortcut in the add-on preferences was lost on restart. (#75)
+- Ctrl+W search could raise an error when Blender called it without a context, e.g. in the keymap editor. (#73)
+- A preference value saved by another Blender version no longer stops the add-on from enabling.
+- Saving preferences no longer fails when Blender's config folder doesn't exist yet.
+
 ## Modifier List 1.7.92 - 14.1.2024
 
 New features:

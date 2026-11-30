@@ -3,3 +3,4 @@
 __pycache__/
 *.pyc
 .favorites.json
+dev_tools/benchmark_asset_modifiers.json

@@ -174,6 +174,17 @@ POINTCLOUD_ALL_NAMES_ICONS_TYPES = (
     POINTCLOUD_GENERATE_NAMES_ICONS_TYPES
 )
 
+# === Empty modifiers by categories ===
+# Empties can have geometry nodes modifiers from Blender 5.2.
+if BLENDER_VERSION_MAJOR_POINT_MINOR >= 5.2:
+    EMPTY_GENERATE_NAMES_ICONS_TYPES = (
+        ("Geometry Nodes", 'GEOMETRY_NODES', 'NODES'),
+    )
+else:
+    EMPTY_GENERATE_NAMES_ICONS_TYPES = ()
+
+EMPTY_ALL_NAMES_ICONS_TYPES = EMPTY_GENERATE_NAMES_ICONS_TYPES
+
 # === Volume modifiers by categories ===
 VOLUME_GENERATE_NAMES_ICONS_TYPES = (
     ('Mesh to Volume', 'VOLUME_DATA', 'MESH_TO_VOLUME'),
@@ -187,6 +198,52 @@ VOLUME_ALL_NAMES_ICONS_TYPES = (
     VOLUME_GENERATE_NAMES_ICONS_TYPES
     + VOLUME_DEFORM_NAMES_ICONS_TYPES
 )
+
+
+# === Geometry nodes modifier assets ===
+# Object types that can have a geometry nodes modifier (and so can show
+# geometry nodes modifier assets in the add menu).
+GEOMETRY_NODES_SUPPORTED_OBJECT_TYPES = {
+    'MESH', 'CURVE', 'CURVES', 'FONT', 'VOLUME', 'POINTCLOUD'
+}
+if BLENDER_VERSION_MAJOR_POINT_MINOR >= 5.2:
+    GEOMETRY_NODES_SUPPORTED_OBJECT_TYPES.add('EMPTY')
+
+# Essentials assets that Blender (5.0+) lists in its own Generate menu
+# next to the built-in modifiers, as (name, icon). Blender skips the
+# essentials when drawing the Generate catalog and adds these by hand,
+# so do the same here.
+if BLENDER_VERSION_MAJOR_POINT_MINOR >= 5.0:
+    ESSENTIALS_GENERATE_ASSETS = (
+        ("Array", 'MOD_ARRAY'),
+        ("Curve to Tube", 'MOD_CURVE_TO_TUBE'),
+        ("Scatter on Surface", 'MOD_SCATTER_ON_SURFACE'),
+    )
+else:
+    ESSENTIALS_GENERATE_ASSETS = ()
+
+# Prefix of the value (in place of a modifier type) of an essentials
+# geometry nodes modifier asset, followed by the asset's name.
+ESSENTIALS_ASSET_PREFIX = "ESSENTIALS_ASSET:"
+
+# Essentials assets can be favourites. They're stored with this suffix,
+# because a favourite named just "Array" is the built-in modifier.
+ASSET_FAVOURITE_SUFFIX = " (Asset)"
+
+# Favourite name, icon and value of the essentials assets.
+ESSENTIALS_ASSET_FAVOURITES = tuple(
+    (name + ASSET_FAVOURITE_SUFFIX, icon, ESSENTIALS_ASSET_PREFIX + name)
+    for name, icon in ESSENTIALS_GENERATE_ASSETS
+)
+
+# Object types whose Generate menu gets ESSENTIALS_GENERATE_ASSETS.
+# Blender also lists them for surfaces, but surfaces can't have a
+# geometry nodes modifier, so they're left out here.
+ESSENTIALS_GENERATE_OBJECT_TYPES = {'MESH', 'CURVE', 'FONT'}
+
+# Built-in modifiers that have a geometry nodes asset replacement. These
+# get a "(Legacy)" suffix in menus when assets are shown, like Blender.
+LEGACY_MODIFIER_TYPES = {'ARRAY'} if ESSENTIALS_GENERATE_ASSETS else set()
 
 
 # === Don't support show_in_editmode ===

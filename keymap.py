@@ -16,7 +16,10 @@ def register_keymap():
         addon_keymaps.append((km, kmi))
 
         km = wm.keyconfigs.addon.keymaps.new(name='Property Editor', space_type='PROPERTIES')
-        kmi = km.keymap_items.new("object.add_modifier_menu", 'A', 'PRESS', shift=True)
+        # Modifier List's Add Modifier menu instead of Blender's, so the
+        # user's modifier defaults are used.
+        kmi = km.keymap_items.new("wm.call_menu", 'A', 'PRESS', shift=True)
+        kmi.properties.name = "OBJECT_MT_ml_modifier_add"
         addon_keymaps.append((km, kmi))
 
         km = wm.keyconfigs.addon.keymaps.new(name='Property Editor', space_type='PROPERTIES')

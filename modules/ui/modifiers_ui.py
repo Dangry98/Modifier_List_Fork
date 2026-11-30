@@ -19,6 +19,7 @@ from . import ml_modifier_layouts
 from .ui_common import box_with_header
 from ..icons import get_icons
 from .. import modifier_categories
+from ..properties import SEARCH_COLLECTION_BY_OBJECT_TYPE
 from ..utils import (
     favourite_modifiers_names_icons_types,
     get_gizmo_object_from_modifier,
@@ -57,8 +58,13 @@ def _favourite_modifier_buttons(layout):
             for mod in row_modifiers:
                 if mod[0]:
                     icon = mod[1] if show_icons else 'NONE'
-                    row.operator("object.ml_modifier_add", text=mod[0], 
-                                 icon=icon).modifier_type = mod[2]
+                    if mod[2].startswith(modifier_categories.ESSENTIALS_ASSET_PREFIX):
+                        name = mod[2][len(modifier_categories.ESSENTIALS_ASSET_PREFIX):]
+                        _modifier_add_asset_button(row, name, icon)
+                    else:
+                        row.operator("object.ml_modifier_add",
+                                     text=modifier_menu_label(mod[0], mod[2]),
+                                     icon=icon).modifier_type = mod[2]
                 else:
                     row.label(text="")
             
@@ -75,44 +81,24 @@ def _modifier_search_and_menu(layout, object, new_menu=False):
     ob = object
     ml_props = bpy.context.window_manager.modifier_list
 
-    if ob.type == "EMPTY" and BLENDER_VERSION_MAJOR_POINT_MINOR >= 5.2:
-        row = layout.row()
-        row.operator("wm.call_menu", text="Add Modifier", icon="ADD").name = "OBJECT_MT_modifier_add"
-        return row
-    
-    if new_menu:
-        row = layout.split(factor=0.5, align=True)
-    else:
-        row = layout.split(factor=0.59)
-
+    row = layout.split(factor=0.4, align=new_menu)
     row.enabled = ob.library is None or ob.override_library is not None
 
-    if ob.type == 'MESH':
-        # row.operator("wm.search_single_menu", text="Search for Modifier", icon='VIEWZOOM').menu_idname = "OBJECT_MT_modifier_add"
-        row.prop_search(ml_props, "modifier_to_add_from_search", ml_props, "mesh_modifiers",
+    # === Search field ===
+    collection_name = SEARCH_COLLECTION_BY_OBJECT_TYPE.get(ob.type)
+    if collection_name:
+        row.prop_search(ml_props, "modifier_to_add_from_search", ml_props, collection_name,
                         text="", icon='VIEWZOOM')
-    elif ob.type in {'CURVE', 'FONT'}:
-        row.prop_search(ml_props, "modifier_to_add_from_search", ml_props, "curve_text_modifiers",
-                        text="", icon='VIEWZOOM')
-    elif ob.type == 'CURVES':
-        row.prop_search(ml_props, "modifier_to_add_from_search", ml_props, "curves_modifiers",
-                        text="", icon='VIEWZOOM')
-    elif ob.type == 'LATTICE':
-        row.prop_search(ml_props, "modifier_to_add_from_search", ml_props, "lattice_modifiers",
-                        text="", icon='VIEWZOOM')
-    elif ob.type == 'POINTCLOUD':
-        row.prop_search(ml_props, "modifier_to_add_from_search", ml_props, "pointcloud_modifiers",
-                        text="", icon='VIEWZOOM')
-    elif ob.type == 'SURFACE':
-        row.prop_search(ml_props, "modifier_to_add_from_search", ml_props, "surface_modifiers",
-                        text="", icon='VIEWZOOM')
-    elif ob.type == 'VOLUME':
-        row.prop_search(ml_props, "modifier_to_add_from_search", ml_props, "volume_modifiers",
-                        text="", icon='VIEWZOOM')
+    else:
+        row.label(text="")
 
-    sub = row.row(align=new_menu)
-    sub.menu("OBJECT_MT_ml_add_modifier_menu")
-    sub.operator("wm.call_menu", text="", icon='ADD').name = "OBJECT_MT_modifier_add"
+    # === Add Modifier menus ===
+    # The column menu, and Blender's style of menu (categories as
+    # submenus, type to search), which Shift+A also opens.
+    sub = row.row(align=True)
+    sub.menu("OBJECT_MT_ml_add_modifier_menu", text="Legacy Menu")
+    sub.operator("wm.call_menu", text="Add Modifier",
+                 icon='ADD').name = "OBJECT_MT_ml_modifier_add"
     return sub
 
 
@@ -524,136 +510,273 @@ def _modifier_extras_button(context, layout, use_in_popup=False):
         layout.popover("OBJECT_PT_ml_modifier_extras_for_sidebar", icon='DOWNARROW_HLT', text="")
 
 
-def _modifier_menu_mesh(layout):
-    col = layout.column()
-    col.label(text="Edit")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.MESH_EDIT_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
-
-    col = layout.column()
-    col.label(text="Generate")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.MESH_GENERATE_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
-
-    col = layout.column()
-    col.label(text="Deform")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.MESH_DEFORM_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
-
-    col = layout.column()
-    col.label(text="Physics")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.MESH_SIMULATE_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
+def show_geometry_nodes_assets():
+    """Whether geometry nodes modifier assets should be shown in the
+    add menu and search (addon preference)."""
+    prefs = bpy.context.preferences.addons[base_package].preferences
+    return prefs.show_geometry_nodes_assets
 
 
-def _modifier_menu_curve(layout):
-    col = layout.column()
-    col.label(text="Edit")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.CURVE_SURFACE_TEXT_EDIT_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
-
-    col = layout.column()
-    col.label(text="Generate")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.CURVE_TEXT_GENERATE_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
-
-    col = layout.column()
-    col.label(text="Deform")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.CURVE_SURFACE_TEXT_DEFORM_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
-
-    col = layout.column()
-    col.label(text="Physics")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.CURVE_SURFACE_TEXT_SIMULATE_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
+def modifier_menu_label(name, mod_type):
+    """Label for a built-in modifier in menus. Modifiers that have a
+    geometry nodes asset replacement get a "(Legacy)" suffix, like in
+    Blender's own menu."""
+    if mod_type in modifier_categories.LEGACY_MODIFIER_TYPES and show_geometry_nodes_assets():
+        return name + " (Legacy)"
+    return name
 
 
-def _modifier_menu_curves(layout):
-    col = layout.column()
-    col.label(text="Generate")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.CURVES_GENERATE_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
+def _modifier_add_button(layout, name, icon, mod_type):
+    # Modifier List's operator, so the user's modifier defaults are used.
+    layout.operator("object.ml_modifier_add", text=modifier_menu_label(name, mod_type),
+                    icon=icon).modifier_type = mod_type
 
 
-def _modifier_menu_surface(layout):
-    col = layout.column()
-    col.label(text="Edit")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.CURVE_SURFACE_TEXT_EDIT_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
-
-    col = layout.column()
-    col.label(text="Generate")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.SURFACE_GENERATE_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
-
-    col = layout.column()
-    col.label(text="Deform")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.CURVE_SURFACE_TEXT_DEFORM_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
-
-    col = layout.column()
-    col.label(text="Physics")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.CURVE_SURFACE_TEXT_SIMULATE_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
+def _modifier_add_asset_button(layout, name, icon):
+    """Button that adds a geometry nodes modifier from the essentials
+    asset library, the same way Blender's own Add Modifier menu does."""
+    props = layout.operator("object.modifier_add_node_group", text=name, icon=icon)
+    props.asset_library_type = 'ESSENTIALS'
+    props.asset_library_identifier = ""
+    props.relative_asset_identifier = "nodes/geometry_nodes_essentials.blend/NodeTree/" + name
 
 
-def _modifier_menu_lattice(layout):
-    col = layout.column()
-    col.label(text="Edit")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.LATTICE_EDIT_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
+def _asset_menu_items(layout, catalog_path, skip_essentials=False):
+    """Draw the geometry nodes modifier assets of a catalog.
 
-    col = layout.column()
-    col.label(text="Deform")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.LATTICE_DEFORM_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
-
-    col = layout.column()
-    col.label(text="Physics")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.LATTICE_SIMULATE_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
+    This is done in C by Blender from its asset index, so it's cheap
+    and always up to date with the asset libraries.
+    """
+    if skip_essentials:
+        try:
+            layout.template_modifier_asset_menu_items(catalog_path=catalog_path,
+                                                      skip_essentials=True)
+            return
+        except TypeError:
+            # skip_essentials was added in Blender 5.0. Before that the
+            # essentials don't need to be skipped in these catalogs.
+            pass
+    layout.template_modifier_asset_menu_items(catalog_path=catalog_path)
 
 
-def _modifier_menu_pointcloud(layout):
-    col = layout.column()
-    col.label(text="Generate")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.POINTCLOUD_GENERATE_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
+def _modifier_items(layout, ob_type, label, mods, use_assets):
+    """Built-in modifier buttons of a category, with the essentials
+    assets Blender lists among them sorted in."""
+    items = [(name, False, icon, mod) for name, icon, mod in mods]
+
+    if (use_assets and label == "Generate"
+            and ob_type in modifier_categories.ESSENTIALS_GENERATE_OBJECT_TYPES):
+        items.extend((name, True, icon, None)
+                     for name, icon in modifier_categories.ESSENTIALS_GENERATE_ASSETS)
+        # Assets come first on equal names, so the new Array is above
+        # Array (Legacy).
+        items.sort(key=lambda item: (item[0], not item[1]))
+
+    for name, is_asset, icon, mod in items:
+        if is_asset:
+            _modifier_add_asset_button(layout, name, icon)
+        else:
+            _modifier_add_button(layout, name, icon, mod)
 
 
-def _modifier_menu_volume(layout):
-    col = layout.column()
-    col.label(text="Generate")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.VOLUME_GENERATE_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
+# Categories of the add menus per object type, as
+# (label, modifiers, asset catalogs). The asset catalogs are
+# (catalog_path, skip_essentials) pairs, the same Blender uses in its
+# own menu.
+_MENU_CATEGORIES = {
+    'MESH': (
+        ("Edit", modifier_categories.MESH_EDIT_NAMES_ICONS_TYPES, (("Edit", False),)),
+        ("Generate", modifier_categories.MESH_GENERATE_NAMES_ICONS_TYPES, (("Generate", True),)),
+        ("Deform", modifier_categories.MESH_DEFORM_NAMES_ICONS_TYPES, (("Deform", False),)),
+        ("Physics", modifier_categories.MESH_SIMULATE_NAMES_ICONS_TYPES, (("Physics", False),)),
+    ),
+    'CURVE': (
+        ("Edit", modifier_categories.CURVE_SURFACE_TEXT_EDIT_NAMES_ICONS_TYPES, (("Edit", False),)),
+        ("Generate", modifier_categories.CURVE_TEXT_GENERATE_NAMES_ICONS_TYPES, (("Generate", True),)),
+        ("Deform", modifier_categories.CURVE_SURFACE_TEXT_DEFORM_NAMES_ICONS_TYPES, (("Deform", False),)),
+        ("Physics", modifier_categories.CURVE_SURFACE_TEXT_SIMULATE_NAMES_ICONS_TYPES, (("Physics", False),)),
+    ),
+    'CURVES': (
+        ("Generate", modifier_categories.CURVES_GENERATE_NAMES_ICONS_TYPES, (("Generate", True),)),
+    ),
+    'SURFACE': (
+        ("Edit", modifier_categories.CURVE_SURFACE_TEXT_EDIT_NAMES_ICONS_TYPES, ()),
+        ("Generate", modifier_categories.SURFACE_GENERATE_NAMES_ICONS_TYPES, ()),
+        ("Deform", modifier_categories.CURVE_SURFACE_TEXT_DEFORM_NAMES_ICONS_TYPES, ()),
+        ("Physics", modifier_categories.CURVE_SURFACE_TEXT_SIMULATE_NAMES_ICONS_TYPES, ()),
+    ),
+    'LATTICE': (
+        ("Edit", modifier_categories.LATTICE_EDIT_NAMES_ICONS_TYPES, ()),
+        ("Deform", modifier_categories.LATTICE_DEFORM_NAMES_ICONS_TYPES, ()),
+        ("Physics", modifier_categories.LATTICE_SIMULATE_NAMES_ICONS_TYPES, ()),
+    ),
+    'POINTCLOUD': (
+        ("Generate", modifier_categories.POINTCLOUD_GENERATE_NAMES_ICONS_TYPES, (("Generate", True),)),
+    ),
+    'VOLUME': (
+        ("Generate", modifier_categories.VOLUME_GENERATE_NAMES_ICONS_TYPES, (("Generate", True),)),
+        ("Deform", modifier_categories.VOLUME_DEFORM_NAMES_ICONS_TYPES, (("Deform", False),)),
+    ),
+}
+_MENU_CATEGORIES['FONT'] = _MENU_CATEGORIES['CURVE']
+if modifier_categories.EMPTY_GENERATE_NAMES_ICONS_TYPES:
+    _MENU_CATEGORIES['EMPTY'] = (
+        ("Generate", modifier_categories.EMPTY_GENERATE_NAMES_ICONS_TYPES, (("Generate", True),)),
+    )
 
-    col = layout.column()
-    col.label(text="Deform")
-    col.separator(factor=0.3)
-    for name, icon, mod in modifier_categories.VOLUME_DEFORM_NAMES_ICONS_TYPES:
-        col.operator("object.ml_modifier_add", text=name, icon=icon).modifier_type = mod
+# Mesh modifiers that Blender lists under Normals instead of Edit.
+_NORMALS_MODIFIER_TYPES = {'NORMAL_EDIT', 'WEIGHTED_NORMAL', 'AUTO_SMOOTH'}
 
+
+def _menu_object():
+    """The object the add menus add modifiers to and whether geometry
+    nodes modifier assets are shown for it."""
+    ob = get_ml_active_object()
+    if ob is None or ob.type not in _MENU_CATEGORIES:
+        return None, False
+    use_assets = (show_geometry_nodes_assets()
+                  and ob.type in modifier_categories.GEOMETRY_NODES_SUPPORTED_OBJECT_TYPES)
+    return ob, use_assets
+
+
+# Object types that get each category submenu in Blender's own Add
+# Modifier menu. Blender's root catalogs menu adds submenus for the asset
+# catalogs of the categories an object type doesn't get, so the same
+# sets must be used here to avoid duplicate submenus.
+_EDIT_MENU_TYPES = {'MESH', 'CURVE', 'FONT', 'SURFACE', 'LATTICE'}
+if BLENDER_VERSION_MAJOR_POINT_MINOR >= 4.3:
+    _EDIT_MENU_TYPES |= {'CURVES', 'POINTCLOUD'}
+
+_NEW_MENU_CATEGORIES = (
+    # (label, object types, asset catalogs)
+    ("Edit", _EDIT_MENU_TYPES, (("Edit", False),)),
+    ("Generate", {'MESH', 'CURVE', 'FONT', 'SURFACE', 'VOLUME'}, (("Generate", True),)),
+    ("Deform", {'MESH', 'CURVE', 'FONT', 'SURFACE', 'LATTICE', 'VOLUME'}, (("Deform", False),)),
+    # Normals skips the essentials, because the only one there is Smooth
+    # by Angle, which is already in the menu as Auto Smooth.
+    ("Normals", {'MESH'}, (("Normals", True),)),
+    ("Physics", {'MESH', 'CURVE', 'FONT', 'SURFACE', 'LATTICE'}, (("Physics", False),)),
+)
+
+
+def _new_menu_categories(ob_type):
+    """Categories of the Add Modifier menu for an object type, as
+    (label, modifiers, asset catalogs), like in Blender's menu. The
+    Geometry Nodes modifier isn't in any, it's at the bottom of the menu
+    like in Blender's."""
+    mods_by_label = {label: list(mods) for label, mods, _ in _MENU_CATEGORIES[ob_type]}
+
+    if ob_type == 'MESH':
+        edit = mods_by_label["Edit"]
+        mods_by_label["Normals"] = [m for m in edit if m[2] in _NORMALS_MODIFIER_TYPES]
+        mods_by_label["Edit"] = [m for m in edit if m[2] not in _NORMALS_MODIFIER_TYPES]
+
+    categories = []
+    for label, ob_types, catalogs in _NEW_MENU_CATEGORIES:
+        if ob_type not in ob_types:
+            continue
+        mods = [m for m in mods_by_label.get(label, ()) if m[2] != 'NODES']
+        categories.append((label, mods, catalogs))
+    return categories
+
+
+# === Add Modifier menu (Blender style) ===
+# Looks and works like Blender's own Add Modifier menu, including the
+# geometry nodes modifier assets and searching on key press, but adds
+# the built-in modifiers with Modifier List's operator, so the user's
+# modifier defaults and the gizmo/placement options are used.
+
+class ModifierAddCategoryMenu:
+    bl_options = {'SEARCH_ON_KEY_PRESS'}
+
+    def draw(self, context):
+        layout = self.layout
+        layout.operator_context = 'INVOKE_DEFAULT'
+        ob, use_assets = _menu_object()
+        if ob is None:
+            return
+        # The asset templates and the add node group operator use the
+        # context object, which is not the right one when an object is
+        # pinned.
+        layout.context_pointer_set("object", ob)
+
+        for label, mods, catalogs in _new_menu_categories(ob.type):
+            if label != self.bl_label:
+                continue
+            _modifier_items(layout, ob.type, label, mods, use_assets)
+            if use_assets:
+                for catalog_path, skip_essentials in catalogs:
+                    _asset_menu_items(layout, catalog_path, skip_essentials)
+
+
+class OBJECT_MT_ml_modifier_add_edit(ModifierAddCategoryMenu, Menu):
+    bl_label = "Edit"
+
+
+class OBJECT_MT_ml_modifier_add_generate(ModifierAddCategoryMenu, Menu):
+    bl_label = "Generate"
+
+
+class OBJECT_MT_ml_modifier_add_deform(ModifierAddCategoryMenu, Menu):
+    bl_label = "Deform"
+
+
+class OBJECT_MT_ml_modifier_add_normals(ModifierAddCategoryMenu, Menu):
+    bl_label = "Normals"
+
+
+class OBJECT_MT_ml_modifier_add_physics(ModifierAddCategoryMenu, Menu):
+    bl_label = "Physics"
+
+
+class OBJECT_MT_ml_modifier_add(Menu):
+    bl_label = "Add Modifier"
+    bl_description = "Add a procedural operation/effect to the active object"
+    bl_options = {'SEARCH_ON_KEY_PRESS'}
+
+    def draw(self, context):
+        layout = self.layout
+        ob, use_assets = _menu_object()
+        if ob is None:
+            # Object types Modifier List doesn't support (e.g. Grease
+            # Pencil) get Blender's own menu, so Shift+A still works.
+            if context.object is not None:
+                layout.menu_contents("OBJECT_MT_modifier_add")
+            return
+
+        if layout.operator_context == 'EXEC_REGION_WIN':
+            layout.operator_context = 'INVOKE_REGION_WIN'
+            layout.operator("WM_OT_search_single_menu", text="Search...",
+                            icon='VIEWZOOM').menu_idname = "OBJECT_MT_ml_modifier_add"
+            layout.separator()
+
+        layout.operator_context = 'INVOKE_DEFAULT'
+        layout.context_pointer_set("object", ob)
+
+        for label, mods, _ in _new_menu_categories(ob.type):
+            # Without assets some categories have nothing in them.
+            if mods or use_assets:
+                layout.menu("OBJECT_MT_ml_modifier_add_" + label.lower())
+
+        if use_assets:
+            # Assets in the user's own catalogs, like in Blender's menu.
+            layout.menu_contents("OBJECT_MT_modifier_add_root_catalogs")
+
+        if ob.type in modifier_categories.GEOMETRY_NODES_SUPPORTED_OBJECT_TYPES:
+            layout.separator()
+            _modifier_add_button(layout, "Geometry Nodes",
+                                 'GEOMETRY_NODES' if BLENDER_VERSION_MAJOR_POINT_MINOR >= 3.3
+                                 else 'NODETREE', 'NODES')
+
+
+# === Add Modifier column menu ===
+# The classic Modifier List menu with all modifiers in columns. When
+# geometry nodes modifier assets are shown, the assets of each category
+# are added to its column, and the assets in other catalogs (the user's
+# own and e.g. Hair) are submenus in an Assets column on the left.
 
 class OBJECT_MT_ml_add_modifier_menu(Menu):
-    bl_label = "Add Modifier"
+    bl_label = "Add Modifier (Legacy Menu)"
     bl_description = "Add a procedural operation/effect to the active object"
 
     def draw(self, context):
@@ -662,25 +785,37 @@ class OBJECT_MT_ml_add_modifier_menu(Menu):
         # "Add Modifier from Menu" operator can also support affecting
         # the behavior by holding keys down while pressing a button.
         layout.operator_context = 'INVOKE_DEFAULT'
+
+        ob, use_assets = _menu_object()
+        if ob is None:
+            return
+
+        # The asset templates and the add node group operator use the
+        # context object, which is not the right one when an object is
+        # pinned.
+        layout.context_pointer_set("object", ob)
+
         row = layout.row()
         row.alignment = 'LEFT'
 
-        ob = get_ml_active_object()
+        if use_assets:
+            col = row.column()
+            col.label(text="Assets")
+            col.separator(factor=0.3)
+            col.menu_contents("OBJECT_MT_modifier_add_root_catalogs")
 
-        if ob.type == 'MESH':
-            _modifier_menu_mesh(row)
-        elif ob.type in {'CURVE', 'FONT'}:
-            _modifier_menu_curve(row)
-        elif ob.type == 'CURVES':
-            _modifier_menu_curves(row)
-        elif ob.type == 'LATTICE':
-            _modifier_menu_lattice(row)
-        elif ob.type == 'POINTCLOUD':
-            _modifier_menu_pointcloud(row)
-        elif ob.type == 'SURFACE':
-            _modifier_menu_surface(row)
-        elif ob.type == 'VOLUME':
-            _modifier_menu_volume(row)
+        for label, mods, catalogs in _MENU_CATEGORIES[ob.type]:
+            col = row.column()
+            col.label(text=label)
+            col.separator(factor=0.3)
+            _modifier_items(col, ob.type, label, mods, use_assets)
+            if use_assets:
+                if ob.type == 'MESH' and label == "Edit":
+                    # Blender has a Normals category, here those
+                    # modifiers are in Edit.
+                    catalogs = catalogs + (("Normals", True),)
+                for catalog_path, skip_essentials in catalogs:
+                    _asset_menu_items(col, catalog_path, skip_essentials)
 
 
 def draw_time_props(self, context):
