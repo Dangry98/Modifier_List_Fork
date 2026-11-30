@@ -975,7 +975,7 @@ class OBJECT_UL_modifier_list(UIList):
                 row.alert = is_modifier_disabled(mod)
 
                 if is_edit_poly_modifier(mod):
-                    row.label(text="", translate=False, icon='MESH_DATA')
+                    row.label(text="", translate=False, icon='EDITMODE_HLT')
                 elif not is_edit_mesh_modifies:
                     row.label(text="", translate=False, icon_value=layout.icon(mod))
                 else:

@@ -31,7 +31,7 @@ def is_freeze_mesh_modifier(mod):
 
 edit_mesh = (FREEZE_MESH_NAME, 'FREEZE', 'EDIT_MESH')
 # Edit Poly is a Geometry Nodes based pseudo modifier (see operators/edit_poly.py)
-edit_poly = ('Edit Poly', 'MESH_DATA', 'EDIT_POLY')
+edit_poly = ('Edit Poly', 'EDITMODE_HLT', 'EDIT_POLY')
 _mods =[(mod.name, mod.icon, mod.identifier) for mod in _mods_enum
                                    if mod.name != "Surface" and "GREASE_PENCIL" not in mod.identifier]
 _mods.insert(next(_mods.index(mod) for mod in _mods if mod[0] == "Array"), auto_smooth)

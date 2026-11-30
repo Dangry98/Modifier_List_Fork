@@ -724,7 +724,7 @@ def draw_edit_poly_stack_box(layout, ob):
     if not is_edit_poly_modifier(mod):
         return
     box = layout.box()
-    box.label(text=mod.name, icon='MESH_DATA')
+    box.label(text=mod.name, icon='EDITMODE_HLT')
     draw_edit_poly_settings(box, ob, mod)
 
 
@@ -790,7 +790,7 @@ def draw_add_menu_item(self, context):
         return
     ob = context.active_object
     if ob and ob.type == 'MESH':
-        self.layout.operator(OBJECT_OT_ml_edit_poly_add.bl_idname, icon='MESH_DATA')
+        self.layout.operator(OBJECT_OT_ml_edit_poly_add.bl_idname, icon='EDITMODE_HLT')
 
 
 def draw_edit_mode_header(self, context):
