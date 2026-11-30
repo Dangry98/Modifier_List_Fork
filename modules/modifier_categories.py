@@ -7,7 +7,28 @@ _mods_enum = bpy.types.Modifier.bl_rna.properties['type'].enum_items
 # There's' a modifier called "Surface" which needs to be filtered out
 # because it's not meant to be seen by users.
 auto_smooth = ('Auto Smooth', 'MOD_EDGESPLIT', 'AUTO_SMOOTH')
-edit_mesh = ('Edit Mesh', 'EDITMODE_HLT', 'EDIT_MESH')
+# The "Freeze Modifiers" entry was called "Edit Mesh" before. The 'EDIT_MESH'
+# identifier, the operator idnames and the stored object properties keep the
+# old naming so existing .blend files, keymaps and preferences keep working.
+FREEZE_MODIFIERS_NAME = "Freeze Modifiers"
+FREEZE_MODIFIERS_LEGACY_NAMES = ("Edit Mesh",)
+FREEZE_MODIFIERS_NODE_GROUP_NAMES = (FREEZE_MODIFIERS_NAME,) + FREEZE_MODIFIERS_LEGACY_NAMES
+
+
+def is_freeze_modifiers_node_group(node_group):
+    """True for the node group used by the Freeze Modifiers modifier,
+    including node groups created under the old "Edit Mesh" name.
+    """
+    if node_group is None:
+        return False
+    return any(name in node_group.name for name in FREEZE_MODIFIERS_NODE_GROUP_NAMES)
+
+
+def is_freeze_modifiers_modifier(mod):
+    return mod.type == 'NODES' and is_freeze_modifiers_node_group(mod.node_group)
+
+
+edit_mesh = (FREEZE_MODIFIERS_NAME, 'EDITMODE_HLT', 'EDIT_MESH')
 _mods =[(mod.name, mod.icon, mod.identifier) for mod in _mods_enum
                                    if mod.name != "Surface" and "GREASE_PENCIL" not in mod.identifier]
 _mods.insert(next(_mods.index(mod) for mod in _mods if mod[0] == "Array"), auto_smooth)
@@ -16,7 +37,7 @@ _mods.insert(next(_mods.index(mod) for mod in _mods if mod[0] == "Array"), edit_
 ALL_MODIFIERS_NAMES_ICONS_TYPES = _mods
 
 # === All modifier by categories ===
-_edit_end = next(_mods.index(mod) + 1 for mod in _mods if mod[0] == "Edit Mesh")
+_edit_end = next(_mods.index(mod) + 1 for mod in _mods if mod[0] == FREEZE_MODIFIERS_NAME)
 _gen_start = next(_mods.index(mod) for mod in _mods if mod[0] == "Array")
 _gen_end = next(_mods.index(mod) + 1 for mod in _mods if mod[0] == "Wireframe")
 _def_start = next(_mods.index(mod) for mod in _mods if mod[0] == "Armature")
