@@ -29,7 +29,7 @@ def is_freeze_mesh_modifier(mod):
     return mod.type == 'NODES' and is_freeze_mesh_node_group(mod.node_group)
 
 
-edit_mesh = (FREEZE_MESH_NAME, 'EDITMODE_HLT', 'EDIT_MESH')
+edit_mesh = (FREEZE_MESH_NAME, 'FREEZE', 'EDIT_MESH')
 # Edit Poly is a Geometry Nodes based pseudo modifier (see operators/edit_poly.py)
 edit_poly = ('Edit Poly', 'MESH_DATA', 'EDIT_POLY')
 _mods =[(mod.name, mod.icon, mod.identifier) for mod in _mods_enum

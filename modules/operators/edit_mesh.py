@@ -516,7 +516,7 @@ def draw_edit_mesh_modifier(self, context):
     # only works in list mode
     if prefs.properties_editor_style == 'LIST' and obj and obj.type == 'MESH':
         layout = self.layout
-        layout.operator("object.edit_mesh_modifier", icon='EDITMODE_HLT')
+        layout.operator("object.edit_mesh_modifier", icon='FREEZE')
 class EditmeshClear(bpy.types.Operator):
     bl_idname = "object.edit_mesh_clear"
     bl_label = "Unfreeze Mesh"
