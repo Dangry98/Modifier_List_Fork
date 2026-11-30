@@ -1229,10 +1229,10 @@ def modifiers_ui_with_list(context, layout, num_of_rows=False, use_in_popup=Fals
                 sub.prop(active_mod, "name", text="")
                 sub.label(text="Frozen Modifier", icon='FREEZE')
             elif is_edit_mesh_modifies and active_mod in list_of_frozen_modifiers:
-                sub.label(text="Freeze Modifiers", icon='EDITMODE_HLT')
+                sub.label(text="Freeze Mesh", icon='EDITMODE_HLT')
                 sub.label(text="Frozen Modifier", icon='FREEZE')
             else:
-                sub.label(text="Freeze Modifiers", icon='EDITMODE_HLT')
+                sub.label(text="Freeze Mesh", icon='EDITMODE_HLT')
 
 
         row = box.row()
