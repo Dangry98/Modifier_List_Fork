@@ -29,7 +29,7 @@ def is_freeze_mesh_modifier(mod):
     return mod.type == 'NODES' and is_freeze_mesh_node_group(mod.node_group)
 
 
-edit_mesh = (FREEZE_MESH_NAME, 'EDITMODE_HLT', 'EDIT_MESH')
+edit_mesh = (FREEZE_MESH_NAME, 'FREEZE', 'EDIT_MESH')
 _mods =[(mod.name, mod.icon, mod.identifier) for mod in _mods_enum
                                    if mod.name != "Surface" and "GREASE_PENCIL" not in mod.identifier]
 _mods.insert(next(_mods.index(mod) for mod in _mods if mod[0] == "Array"), auto_smooth)

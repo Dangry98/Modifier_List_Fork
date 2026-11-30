@@ -976,7 +976,7 @@ class OBJECT_UL_modifier_list(UIList):
                 if not is_edit_mesh_modifies:
                     row.label(text="", translate=False, icon_value=layout.icon(mod))
                 else:
-                    row.label(text="", translate=False, icon="EDITMODE_HLT")
+                    row.label(text="", translate=False, icon="FREEZE")
 
                 if show_times:
                     row_label = row.row(align=True)
@@ -1364,10 +1364,10 @@ def modifiers_ui_with_list(context, layout, num_of_rows=False, use_in_popup=Fals
                 sub.prop(active_mod, "name", text="")
                 sub.label(text="Frozen Modifier", icon='FREEZE')
             elif is_edit_mesh_modifies and active_mod in list_of_frozen_modifiers:
-                sub.label(text="Freeze Mesh", icon='EDITMODE_HLT')
+                sub.label(text="Freeze Mesh", icon='FREEZE')
                 sub.label(text="Frozen Modifier", icon='FREEZE')
             else:
-                sub.label(text="Freeze Mesh", icon='EDITMODE_HLT')
+                sub.label(text="Freeze Mesh", icon='FREEZE')
 
 
         row = box.row()
